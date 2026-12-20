@@ -1,11 +1,36 @@
 package io.sevk.types;
 
-/** Topic projection returned by create and update operations. */
+import java.time.Instant;
+
 public class TopicMutationResponse {
-    public String id;
-    public String name;
-    public String description;
-    public String audienceId;
-    public String createdAt;
-    public String updatedAt;
+    private String id;
+    private String name;
+    private String description;
+    private String audienceId;
+    private Instant createdAt;
+    private Instant updatedAt;
+
+    public String getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public String getAudienceId() {
+        return audienceId;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
 }

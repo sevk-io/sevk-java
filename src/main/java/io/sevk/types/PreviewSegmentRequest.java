@@ -2,29 +2,38 @@ package io.sevk.types;
 
 import java.util.List;
 
-public class PreviewSegmentRequest {
-    public List<SegmentRule> rules;
-    public LogicalOperator operator;
-    public List<String> limitToTopics;
-    public List<SegmentGroup> groups;
+public class PreviewSegmentRequest extends SegmentFields<PreviewSegmentRequest> {
+    private String audienceId;
 
+    public PreviewSegmentRequest() {
+    }
+
+    public PreviewSegmentRequest(String audienceId, List<SegmentRule> rules, LogicalOperator operator) {
+        super(rules, operator);
+        this.audienceId = audienceId;
+    }
+
+    public PreviewSegmentRequest audienceId(String audienceId) {
+        this.audienceId = audienceId;
+        return this;
+    }
+
+    @Override
     public PreviewSegmentRequest rules(List<SegmentRule> rules) {
-        this.rules = rules;
-        return this;
+        return super.rules(rules);
     }
 
+    @Override
     public PreviewSegmentRequest operator(LogicalOperator operator) {
-        this.operator = operator;
-        return this;
+        return super.operator(operator);
     }
 
-    public PreviewSegmentRequest limitToTopics(List<String> limitToTopics) {
-        this.limitToTopics = limitToTopics;
-        return this;
+    public String getAudienceId() {
+        return audienceId;
     }
 
-    public PreviewSegmentRequest groups(List<SegmentGroup> groups) {
-        this.groups = groups;
+    @Override
+    protected PreviewSegmentRequest self() {
         return this;
     }
 }

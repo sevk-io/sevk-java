@@ -7,16 +7,19 @@ import com.google.gson.JsonIOException;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
+import com.google.gson.ToNumberPolicy;
 import com.google.gson.TypeAdapter;
 import com.google.gson.TypeAdapterFactory;
 import com.google.gson.reflect.TypeToken;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
+import io.sevk.types.NullPreservingWriter;
 import io.sevk.types.SegmentRule;
 import io.sevk.types.SegmentRuleOperator;
 import java.io.IOException;
 import java.io.InterruptedIOException;
 import java.lang.reflect.Type;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
@@ -30,18 +33,15 @@ import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.Response;
 
-/**
- * Internal HTTP client for sevk API requests.
- */
 public class SevkClient {
     private static final MediaType JSON = MediaType.get("application/json; charset=utf-8");
     private static final String USER_AGENT = "sevk-java/" + SdkVersion.VALUE;
 
-    private final String apiKey;
-    private final String baseUrl;
-    private final OkHttpClient httpClient;
-    private final Gson gson;
-    private final Gson gsonNulls;
+    private final transient String apiKey;
+    private final transient String baseUrl;
+    private final transient OkHttpClient httpClient;
+    private final transient Gson gson;
+    private final transient Gson gsonNulls;
 
     private static final TypeAdapterFactory NULL_PRESERVING_MAP_ADAPTER = new TypeAdapterFactory() {
         @Override
@@ -59,13 +59,7 @@ public class SevkClient {
                         return;
                     }
 
-                    boolean serializeNulls = out.getSerializeNulls();
-                    out.setSerializeNulls(true);
-                    try {
-                        delegate.write(out, value);
-                    } finally {
-                        out.setSerializeNulls(serializeNulls);
-                    }
+                    NullPreservingWriter.write(out, delegate, value);
                 }
 
                 @Override
@@ -94,24 +88,17 @@ public class SevkClient {
 
                     SegmentRule rule = (SegmentRule) value;
                     out.beginObject();
-                    out.name("field").value(rule.field);
+                    out.name("field").value(rule.getField());
                     out.name("operator");
-                    gson.toJson(rule.operator, SegmentRuleOperator.class, out);
+                    gson.toJson(rule.getOperator(), SegmentRuleOperator.class, out);
                     out.name("value");
-                    if (rule.value == null) {
-                        boolean serializeNulls = out.getSerializeNulls();
-                        out.setSerializeNulls(true);
-                        out.nullValue();
-                        out.setSerializeNulls(serializeNulls);
-                    } else {
-                        gson.toJson(rule.value, rule.value.getClass(), out);
+                    NullPreservingWriter.write(out, gson.getAdapter(Object.class), rule.getValue());
+                    if (rule.getGroupId() != null) {
+                        out.name("groupId").value(rule.getGroupId());
                     }
-                    if (rule.groupId != null) {
-                        out.name("groupId").value(rule.groupId);
-                    }
-                    if (rule.groupOperator != null) {
+                    if (rule.getGroupOperator() != null) {
                         out.name("groupOperator");
-                        gson.toJson(rule.groupOperator, rule.groupOperator.getClass(), out);
+                        gson.toJson(rule.getGroupOperator(), rule.getGroupOperator().getClass(), out);
                     }
                     out.endObject();
                 }
@@ -124,15 +111,9 @@ public class SevkClient {
         }
     };
 
-    /**
-     * Creates an authenticated JSON client used by the resource classes.
-     *
-     * @param apiKey  API key
-     * @param options Configuration options
-     */
     public SevkClient(String apiKey, SevkOptions options) {
         this.apiKey = apiKey;
-        this.baseUrl = options.getBaseUrl().replaceAll("/+$", "");
+        this.baseUrl = checkedBaseUrl(options.getBaseUrl());
         this.httpClient = new OkHttpClient.Builder()
                 .addInterceptor(chain -> chain.proceed(
                         chain.request().newBuilder().header("User-Agent", USER_AGENT).build()))
@@ -145,16 +126,39 @@ public class SevkClient {
                 .writeTimeout(options.getTimeout(), TimeUnit.MILLISECONDS)
                 .build();
         this.gson = new GsonBuilder()
+                .registerTypeAdapter(Instant.class, new UtcInstantAdapter())
                 .registerTypeAdapter(Date.class, new UtcDateAdapter())
                 .registerTypeAdapterFactory(NULL_PRESERVING_MAP_ADAPTER)
                 .registerTypeAdapterFactory(SEGMENT_RULE_ADAPTER)
+                .setObjectToNumberStrategy(ToNumberPolicy.BIG_DECIMAL)
                 .create();
-        this.gsonNulls = new GsonBuilder()
-                .registerTypeAdapter(Date.class, new UtcDateAdapter())
-                .registerTypeAdapterFactory(NULL_PRESERVING_MAP_ADAPTER)
-                .registerTypeAdapterFactory(SEGMENT_RULE_ADAPTER)
-                .serializeNulls()
-                .create();
+        this.gsonNulls = gson.newBuilder().serializeNulls().create();
+    }
+
+    private static String checkedBaseUrl(String baseUrl) {
+        boolean plain = baseUrl != null
+                && baseUrl.chars().noneMatch(c -> Character.isWhitespace(c) || c == '?' || c == '#');
+        HttpUrl url = plain ? HttpUrl.parse(baseUrl) : null;
+
+        if (url == null || !url.encodedUsername().isEmpty() || !url.encodedPassword().isEmpty()) {
+            throw new IllegalArgumentException("Base URL must be an absolute http or https URL");
+        }
+
+        return baseUrl.replaceAll("/+$", "");
+    }
+
+    public static String path(String... segments) {
+        HttpUrl.Builder builder = new HttpUrl.Builder().scheme("http").host("localhost");
+
+        for (String segment : segments) {
+            if (segment.isEmpty()) {
+                throw new IllegalArgumentException("Path parameter must not be empty");
+            }
+
+            builder.addPathSegment(segment);
+        }
+
+        return builder.build().encodedPath();
     }
 
     String serializeBody(Object body) {
@@ -181,27 +185,10 @@ public class SevkClient {
         }
     }
 
-    /**
-     * Sends a GET request to an API path.
-     *
-     * @param path         API path
-     * @param responseType Response type class
-     * @param <T>          Response type
-     * @return Response object
-     */
     public <T> T get(String path, Type responseType) {
         return get(path, null, responseType);
     }
 
-    /**
-     * Sends a GET request with query parameters to an API path.
-     *
-     * @param path         API path
-     * @param params       Query parameters
-     * @param responseType Response type class
-     * @param <T>          Response type
-     * @return Response object
-     */
     public <T> T get(String path, Map<String, String> params, Type responseType) {
         HttpUrl.Builder urlBuilder = HttpUrl.parse(baseUrl + path).newBuilder();
 
@@ -223,22 +210,21 @@ public class SevkClient {
         return executeRequest(request, responseType);
     }
 
-    /**
-     * Sends a POST request with a JSON body.
-     *
-     * @param path         API path
-     * @param body         Request body
-     * @param responseType Response type class
-     * @param <T>          Response type
-     * @return Response object
-     */
+    public <T> T post(String path, Type responseType) {
+        Request request = new Request.Builder()
+                .url(baseUrl + path)
+                .header("Authorization", "Bearer " + apiKey)
+                .header("Content-Type", "application/json")
+                .post(RequestBody.create(new byte[0], null))
+                .build();
+
+        return executeRequest(request, responseType);
+    }
+
     public <T> T post(String path, Object body, Type responseType) {
         return post(path, body, responseType, null);
     }
 
-    /**
-     * Sends a POST request with a JSON body and additional request headers.
-     */
     public <T> T post(String path, Object body, Type responseType, Map<String, String> extraHeaders) {
         String json = serializeBody(body);
         RequestBody requestBody = RequestBody.create(json, JSON);
@@ -258,15 +244,6 @@ public class SevkClient {
         return executeRequest(builder.build(), responseType);
     }
 
-    /**
-     * Sends a PUT request with a JSON body.
-     *
-     * @param path         API path
-     * @param body         Request body
-     * @param responseType Response type class
-     * @param <T>          Response type
-     * @return Response object
-     */
     public <T> T put(String path, Object body, Type responseType) {
         String json = serializeBody(body);
         RequestBody requestBody = RequestBody.create(json, JSON);
@@ -281,53 +258,6 @@ public class SevkClient {
         return executeRequest(request, responseType);
     }
 
-    /**
-     * Sends a PATCH request with a JSON body.
-     *
-     * @param path         API path
-     * @param body         Request body
-     * @param responseType Response type class
-     * @param <T>          Response type
-     * @return Response object
-     */
-    public <T> T patch(String path, Object body, Type responseType) {
-        String json = serializeBody(body);
-        RequestBody requestBody = RequestBody.create(json, JSON);
-
-        Request request = new Request.Builder()
-                .url(baseUrl + path)
-                .header("Authorization", "Bearer " + apiKey)
-                .header("Content-Type", "application/json")
-                .patch(requestBody)
-                .build();
-
-        return executeRequest(request, responseType);
-    }
-
-    /**
-     * Sends a DELETE request when no response body is expected.
-     *
-     * @param path API path
-     */
-    public void delete(String path) {
-        Request request = new Request.Builder()
-                .url(baseUrl + path)
-                .header("Authorization", "Bearer " + apiKey)
-                .header("Content-Type", "application/json")
-                .delete()
-                .build();
-
-        executeRequest(request, Void.class);
-    }
-
-    /**
-     * Sends a DELETE request and parses its response body.
-     *
-     * @param path         API path
-     * @param responseType Response type class
-     * @param <T>          Response type
-     * @return Response object
-     */
     public <T> T delete(String path, Type responseType) {
         Request request = new Request.Builder()
                 .url(baseUrl + path)
@@ -347,15 +277,12 @@ public class SevkClient {
                 handleError(response, responseBody);
             }
 
-            if (responseType == Void.class) {
-                return null;
-            }
-            if (response.code() != 204 && responseBody.trim().isEmpty()) {
+            if (responseBody.trim().isEmpty()) {
                 throw invalidResponse(response.code(), responseBody);
             }
 
             try {
-                JsonElement root = response.code() == 204 ? new JsonObject() : JsonParser.parseString(responseBody);
+                JsonElement root = JsonParser.parseString(responseBody);
                 if (!root.isJsonObject()) {
                     throw invalidResponse(response.code(), responseBody);
                 }
@@ -398,10 +325,6 @@ public class SevkClient {
 
         try {
             JsonObject root = JsonParser.parseString(responseBody).getAsJsonObject();
-            // Unwrap the nested `{ "error": { ... } }` envelope when present.
-            if (root.has("error") && root.get("error").isJsonObject()) {
-                root = root.getAsJsonObject("error");
-            }
             if (root.has("message") && root.get("message").isJsonPrimitive()
                     && root.getAsJsonPrimitive("message").isString()) {
                 message = root.get("message").getAsString();
@@ -458,11 +381,6 @@ public class SevkClient {
         }
     }
 
-    /**
-     * Get the Gson instance for JSON serialization.
-     *
-     * @return Gson instance
-     */
     public Gson getGson() {
         return gson;
     }

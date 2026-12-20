@@ -1,6 +1,6 @@
 package io.sevk.markup;
 
-import com.codewaves.codehighlight.core.StyleRenderer;
+import io.sevk.internal.codehighlight.core.StyleRenderer;
 
 final class HighlightRenderer implements StyleRenderer {
     private static final String TOKEN_SPACE = "\u00A0\u200D\u200B";

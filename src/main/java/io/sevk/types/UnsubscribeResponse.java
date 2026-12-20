@@ -1,6 +1,14 @@
 package io.sevk.types;
 
 public class UnsubscribeResponse {
-    public UnsubscribeResponseContact contact;
-    public Boolean alreadyUnsubscribed;
+    private boolean changed;
+    private ContactSummary contact;
+
+    public boolean isChanged() {
+        return changed;
+    }
+
+    public ContactSummary getContact() {
+        return contact;
+    }
 }

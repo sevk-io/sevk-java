@@ -1,7 +1,19 @@
 package io.sevk.types;
 
 public class RemoveTopicContactResponse {
-    public String topicId;
-    public String contactId;
-    public boolean removed;
+    private String topicId;
+    private String contactId;
+    private boolean removed;
+
+    public String getTopicId() {
+        return topicId;
+    }
+
+    public String getContactId() {
+        return contactId;
+    }
+
+    public boolean isRemoved() {
+        return removed;
+    }
 }

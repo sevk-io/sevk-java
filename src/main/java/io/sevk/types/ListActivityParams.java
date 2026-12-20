@@ -3,53 +3,50 @@ package io.sevk.types;
 import java.util.Arrays;
 import java.util.List;
 
-public class ListActivityParams {
-    public Integer page;
-    public Integer limit;
-    public String after;
-    public String before;
-    public ActivityCategory category;
-    public List<ActivityAction> type;
-    public Integer days;
-    public String search;
+public final class ListActivityParams extends SearchableParams<ListActivityParams> {
+    private ActivityType eventType;
+    private List<ActivityAction> action;
+    private String from;
+    private String to;
 
-    public ListActivityParams page(Integer page) {
-        this.page = page;
+    public ListActivityParams eventType(ActivityType eventType) {
+        this.eventType = eventType;
         return this;
     }
 
-    public ListActivityParams limit(Integer limit) {
-        this.limit = limit;
+    public ListActivityParams action(ActivityAction... action) {
+        this.action = Arrays.asList(action);
         return this;
     }
 
-    public ListActivityParams after(String after) {
-        this.after = after;
+    public ListActivityParams from(String from) {
+        this.from = from;
         return this;
     }
 
-    public ListActivityParams before(String before) {
-        this.before = before;
+    public ListActivityParams to(String to) {
+        this.to = to;
         return this;
     }
 
-    public ListActivityParams category(ActivityCategory category) {
-        this.category = category;
-        return this;
+    public ActivityType getEventType() {
+        return eventType;
     }
 
-    public ListActivityParams type(ActivityAction... type) {
-        this.type = Arrays.asList(type);
-        return this;
+    public List<ActivityAction> getAction() {
+        return action;
     }
 
-    public ListActivityParams days(Integer days) {
-        this.days = days;
-        return this;
+    public String getFrom() {
+        return from;
     }
 
-    public ListActivityParams search(String search) {
-        this.search = search;
+    public String getTo() {
+        return to;
+    }
+
+    @Override
+    protected ListActivityParams self() {
         return this;
     }
 }

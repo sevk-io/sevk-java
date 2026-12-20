@@ -5,31 +5,23 @@ import com.google.gson.JsonParser;
 import com.google.gson.JsonSyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
+import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Map;
-import java.util.Objects;
 import java.util.regex.Pattern;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
-/**
- * Verifier for sevk webhook deliveries.
- *
- * sevk uses the Svix-compatible signature scheme ({@code svix-id},
- * {@code svix-timestamp}, {@code svix-signature} headers), so this helper or
- * the official {@code svix} Java SDK can be used. sevk issues canonical
- * {@code whsec_} base64 secrets that can be passed directly to either verifier.
- */
 public class WebhookVerifier {
     private static final long TOLERANCE_SECONDS = 5 * 60;
     private static final Pattern CANONICAL_BASE64 =
             Pattern.compile("^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$");
 
-    private final byte[] key;
+    private final transient byte[] key;
 
-    /** Prepares a verifier with the signing secret issued for a webhook. */
+    /** Creates a verifier for a webhook signing secret. */
     public WebhookVerifier(String secret) {
         if (secret == null || secret.isEmpty()) {
             throw new WebhookVerificationException("Webhook secret is required");
@@ -53,11 +45,7 @@ public class WebhookVerifier {
         }
     }
 
-    /**
-     * Verifies the delivery signature and timestamp, then parses its JSON payload.
-     *
-     * @throws WebhookVerificationException on missing headers, expired timestamp, or signature mismatch.
-     */
+    /** Verifies a webhook delivery and returns its event. */
     public JsonElement verify(String payload, Map<String, String> headers) {
         String msgId = lookup(headers, "svix-id");
         String msgTimestamp = lookup(headers, "svix-timestamp");
@@ -89,7 +77,7 @@ public class WebhookVerifier {
 
         for (String candidate : msgSignature.split(" ")) {
             byte[] candidateBytes = candidate.getBytes(StandardCharsets.UTF_8);
-            if (constantTimeEquals(candidateBytes, expectedBytes)) {
+            if (MessageDigest.isEqual(candidateBytes, expectedBytes)) {
                 try {
                     return JsonParser.parseString(payload);
                 } catch (JsonSyntaxException e) {
@@ -109,20 +97,6 @@ public class WebhookVerifier {
         } catch (NoSuchAlgorithmException | InvalidKeyException e) {
             throw new WebhookVerificationException("HMAC SHA256 unavailable", e);
         }
-    }
-
-    private static boolean constantTimeEquals(byte[] a, byte[] b) {
-        if (a.length != b.length) {
-            return false;
-        }
-
-        int result = 0;
-
-        for (int i = 0; i < a.length; i++) {
-            result |= a[i] ^ b[i];
-        }
-
-        return result == 0;
     }
 
     private static boolean isAsciiDigits(String value) {

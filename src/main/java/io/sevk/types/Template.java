@@ -1,13 +1,41 @@
 package io.sevk.types;
 
-import java.util.Date;
+import java.time.Instant;
 
 public class Template {
-    public String id;
-    public String title;
-    public String content;
-    public ContentStyle style;
-    public String projectId;
-    public Date createdAt;
-    public Date updatedAt;
+    private String id;
+    private String title;
+    private String content;
+    private ContentStyle style;
+    private String projectId;
+    private Instant createdAt;
+    private Instant updatedAt;
+
+    public String getId() {
+        return id;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public String getContent() {
+        return content;
+    }
+
+    public ContentStyle getStyle() {
+        return style;
+    }
+
+    public String getProjectId() {
+        return projectId;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
 }

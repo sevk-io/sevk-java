@@ -1,47 +1,24 @@
 package io.sevk.types;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.Map;
 
-/**
- * Represents a contact in sevk.
- */
-public class Contact {
-    private String id;
-    private String email;
-    private boolean subscribed;
+public class Contact extends ContactSummary {
     private Map<String, Object> data;
-    private Date createdAt;
-    private Date updatedAt;
+    private Instant updatedAt;
     private String projectId;
-    private Date lastEventAt;
-    private Date unsubscribedAt;
+    private Instant lastEventAt;
+    private Instant unsubscribedAt;
     private ContactUnsubscribeActor unsubscribedBy;
-    private Boolean resubscriptionLocked;
-    private Long bounceCount;
-    private Date lastBouncedAt;
-
-    public String getId() {
-        return id;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public boolean isSubscribed() {
-        return subscribed;
-    }
+    private boolean resubscriptionLocked;
+    private long bounceCount;
+    private Instant lastBouncedAt;
 
     public Map<String, Object> getData() {
         return data;
     }
 
-    public Date getCreatedAt() {
-        return createdAt;
-    }
-
-    public Date getUpdatedAt() {
+    public Instant getUpdatedAt() {
         return updatedAt;
     }
 
@@ -49,15 +26,15 @@ public class Contact {
         return projectId;
     }
 
-    public Date getLastEventAt() {
+    public Instant getLastEventAt() {
         return lastEventAt;
     }
 
-    public Date getUnsubscribedAt() {
+    public Instant getUnsubscribedAt() {
         return unsubscribedAt;
     }
 
-    public void setUnsubscribedAt(Date unsubscribedAt) {
+    public void setUnsubscribedAt(Instant unsubscribedAt) {
         this.unsubscribedAt = unsubscribedAt;
     }
 
@@ -69,27 +46,27 @@ public class Contact {
         this.unsubscribedBy = unsubscribedBy;
     }
 
-    public Boolean getResubscriptionLocked() {
+    public boolean getResubscriptionLocked() {
         return resubscriptionLocked;
     }
 
-    public void setResubscriptionLocked(Boolean resubscriptionLocked) {
+    public void setResubscriptionLocked(boolean resubscriptionLocked) {
         this.resubscriptionLocked = resubscriptionLocked;
     }
 
-    public Long getBounceCount() {
+    public long getBounceCount() {
         return bounceCount;
     }
 
-    public void setBounceCount(Long bounceCount) {
+    public void setBounceCount(long bounceCount) {
         this.bounceCount = bounceCount;
     }
 
-    public Date getLastBouncedAt() {
+    public Instant getLastBouncedAt() {
         return lastBouncedAt;
     }
 
-    public void setLastBouncedAt(Date lastBouncedAt) {
+    public void setLastBouncedAt(Instant lastBouncedAt) {
         this.lastBouncedAt = lastBouncedAt;
     }
 }

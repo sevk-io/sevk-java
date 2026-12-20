@@ -1,5 +1,6 @@
 package io.sevk.markup;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -15,6 +16,7 @@ final class MarkupSupport {
     private static final Set<String> DEPTH_TAGS = Set.of(
         "block", "section", "column", "row", "container", "heading", "paragraph",
         "text", "button", "link", "sevk-link", "list", "li", "codeblock");
+    private static final Pattern LIST_ITEM_BOUNDARY = Pattern.compile("<li(?=[ \\t\\n\\r\\f/>])|</li>", Pattern.CASE_INSENSITIVE);
 
     interface TagProcessor {
         String process(Map<String, String> attrs, String inner);
@@ -45,7 +47,7 @@ final class MarkupSupport {
                 nameEnd++;
             }
             String name = content.substring(position, nameEnd).toLowerCase(Locale.ROOT);
-            if (!DEPTH_TAGS.contains(name)) {
+            if (!DEPTH_TAGS.contains(name) || !isTagNameEnd(content.charAt(nameEnd))) {
                 continue;
             }
 
@@ -68,21 +70,36 @@ final class MarkupSupport {
         return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '-';
     }
 
+    private static boolean isTagNameEnd(char c) {
+        return c == ' ' || c == '\t' || c == '\n' || c == '\f' || c == '\r' || c == '/' || c == '>';
+    }
+
     static String processTag(String content, String tagName, TagProcessor processor, RenderBudget budget) {
+        return processTag(content, tagName, processor, budget, false);
+    }
+
+    static String processTag(String content, String tagName, TagProcessor processor, RenderBudget budget, boolean rawAttrs) {
         String result = content;
-        Pattern openRe = Pattern.compile("<" + tagName + "([^>]*)>", Pattern.CASE_INSENSITIVE);
+        int nameLength = tagName.length() + 1;
+        Pattern openRe = TagScanner.openingPattern(tagName);
         Pattern closeRe = Pattern.compile("(?i)</" + tagName + ">");
-        Pattern nestedOpenRe = Pattern.compile("(?i)<" + tagName);
 
         for (int iteration = 0; iteration < RenderBudget.MAX_TAG_ITERATIONS; iteration++) {
             budget.chargeScanWork(result.length());
             Matcher matcher = openRe.matcher(result);
             List<int[]> matches = new ArrayList<>();
             List<String> attrsStrs = new ArrayList<>();
+            int position = 0;
 
-            while (matcher.find()) {
-                matches.add(new int[]{matcher.start(), matcher.end()});
-                attrsStrs.add(matcher.group(1));
+            while (position <= result.length() && matcher.find(position)) {
+                int end = TagScanner.findTagEnd(result, matcher.start() + nameLength);
+                if (end == -1) {
+                    break;
+                }
+
+                matches.add(new int[]{matcher.start(), end + 1});
+                attrsStrs.add(result.substring(matcher.start() + nameLength, end));
+                position = end + 1;
             }
 
             if (matches.isEmpty()) {
@@ -114,12 +131,12 @@ final class MarkupSupport {
 
                 String inner = result.substring(innerStart, closePos);
 
-                if (nestedOpenRe.matcher(inner).find()) {
+                if (openRe.matcher(inner).find()) {
                     continue;
                 }
 
                 replSpans.add(new int[]{start, closeEnd});
-                replTexts.add(processor.process(parseAttributes(attrsStrs.get(i)), inner));
+                replTexts.add(processor.process(parseAttributes(attrsStrs.get(i), rawAttrs), inner));
                 consumedUntil = closeEnd;
             }
 
@@ -148,12 +165,72 @@ final class MarkupSupport {
         return result;
     }
 
+    static String processListItems(String content, TagProcessor processor, RenderBudget budget) {
+        budget.chargeScanWork(content.length());
+        Matcher boundary = LIST_ITEM_BOUNDARY.matcher(content);
+        ArrayDeque<String> openTags = new ArrayDeque<>();
+        ArrayDeque<String> openAttributes = new ArrayDeque<>();
+        ArrayDeque<StringBuilder> parents = new ArrayDeque<>();
+        StringBuilder collected = new StringBuilder();
+        int cursor = 0;
+        int position = 0;
+
+        while (boundary.find(position)) {
+            int start = boundary.start();
+
+            if (boundary.end() - start == 3) {
+                int end = TagScanner.findTagEnd(content, start + 3);
+                if (end == -1) {
+                    break;
+                }
+
+                collected.append(content, cursor, start);
+                openTags.push(content.substring(start, end + 1));
+                openAttributes.push(content.substring(start + 3, end));
+                parents.push(collected);
+                collected = new StringBuilder();
+                cursor = end + 1;
+                position = cursor;
+                continue;
+            }
+
+            position = boundary.end();
+            if (openTags.isEmpty()) {
+                continue;
+            }
+
+            collected.append(content, cursor, start);
+            openTags.pop();
+            String rendered = processor.process(parseAttributes(openAttributes.pop()), collected.toString());
+            collected = parents.pop().append(rendered);
+            cursor = position;
+        }
+
+        collected.append(content, cursor, content.length());
+
+        while (!openTags.isEmpty()) {
+            openAttributes.pop();
+            collected = parents.pop().append(openTags.pop()).append(collected);
+        }
+
+        if (collected.length() > RenderBudget.MAX_RENDER_OUTPUT) {
+            throw new IllegalArgumentException("Email markup expands beyond the maximum size of " + RenderBudget.MAX_RENDER_OUTPUT + " bytes");
+        }
+
+        return collected.toString();
+    }
+
     static Map<String, String> parseAttributes(String attrsStr) {
+        return parseAttributes(attrsStr, false);
+    }
+
+    static Map<String, String> parseAttributes(String attrsStr, boolean raw) {
         Map<String, String> attrs = new HashMap<>();
         Pattern re = Pattern.compile("([\\w-]+)=(?:\"([^\"]*)\"|'([^']*)')");
         Matcher matcher = re.matcher(attrsStr);
         while (matcher.find()) {
-            attrs.put(matcher.group(1), matcher.group(2) != null ? matcher.group(2) : matcher.group(3));
+            String value = matcher.group(2) != null ? matcher.group(2) : matcher.group(3);
+            attrs.put(matcher.group(1), raw ? value : value.replace("\"", "&quot;"));
         }
         return attrs;
     }
@@ -170,8 +247,7 @@ final class MarkupSupport {
 
         putIfPresent(style, "background-color", attrs.get("background-color"));
 
-        // Background image group lives between background-color and font-size to
-        // match the reference extractStyleAttributes insertion order.
+        // the emitted property order is part of the output, background image goes before font-size
         String backgroundImage = attrs.get("background-image");
         boolean hasBackgroundImage = backgroundImage != null && !backgroundImage.isEmpty();
         if (hasBackgroundImage) {
@@ -219,7 +295,7 @@ final class MarkupSupport {
         putIfPresent(style, "margin-bottom", attrs.get("margin-bottom"));
         putIfPresent(style, "margin-left", attrs.get("margin-left"));
 
-        // Borders cascade: shorthand -> per-property -> per-side (most specific last)
+        // border properties go from shorthand to per side so the most specific one wins
         putIfPresent(style, "border", attrs.get("border"));
         putIfPresent(style, "border-color", attrs.get("border-color"));
         putIfPresent(style, "border-width", attrs.get("border-width"));
@@ -234,6 +310,8 @@ final class MarkupSupport {
         putIfPresent(style, "border-top-right-radius", attrs.get("border-top-right-radius"));
         putIfPresent(style, "border-bottom-left-radius", attrs.get("border-bottom-left-radius"));
         putIfPresent(style, "border-bottom-right-radius", attrs.get("border-bottom-right-radius"));
+
+        putIfPresent(style, "vertical-align", attrs.get("vertical-align"));
 
         return style;
     }

@@ -1,13 +1,13 @@
 package io.sevk.types;
 
 public class UpdateDomainRequest {
-    public String email;
-    public String senderName;
-    public Boolean clickTracking;
-    public Boolean openTracking;
-    public TlsPolicy tlsPolicy;
-    public Boolean inboundEnabled;
-    public String inboundPrefix;
+    private String email;
+    private String senderName;
+    private Boolean clickTracking;
+    private Boolean openTracking;
+    private TlsPolicy tlsPolicy;
+    private Boolean inboundEnabled;
+    private String inboundPrefix;
 
     public UpdateDomainRequest inboundPrefix(String inboundPrefix) {
         this.inboundPrefix = inboundPrefix;
@@ -42,5 +42,33 @@ public class UpdateDomainRequest {
     public UpdateDomainRequest inboundEnabled(Boolean inboundEnabled) {
         this.inboundEnabled = inboundEnabled;
         return this;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public String getSenderName() {
+        return senderName;
+    }
+
+    public Boolean getClickTracking() {
+        return clickTracking;
+    }
+
+    public Boolean getOpenTracking() {
+        return openTracking;
+    }
+
+    public TlsPolicy getTlsPolicy() {
+        return tlsPolicy;
+    }
+
+    public Boolean getInboundEnabled() {
+        return inboundEnabled;
+    }
+
+    public String getInboundPrefix() {
+        return inboundPrefix;
     }
 }

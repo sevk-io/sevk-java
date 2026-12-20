@@ -3,9 +3,9 @@ package io.sevk.types;
 import java.util.List;
 
 public class UpdateWebhookRequest {
-    public String url;
-    public List<WebhookEventType> events;
-    public Boolean enabled;
+    private String url;
+    private List<WebhookEventType> events;
+    private Boolean enabled;
 
     public UpdateWebhookRequest url(String url) {
         this.url = url;
@@ -20,5 +20,17 @@ public class UpdateWebhookRequest {
     public UpdateWebhookRequest enabled(Boolean enabled) {
         this.enabled = enabled;
         return this;
+    }
+
+    public String getUrl() {
+        return url;
+    }
+
+    public List<WebhookEventType> getEvents() {
+        return events;
+    }
+
+    public Boolean getEnabled() {
+        return enabled;
     }
 }

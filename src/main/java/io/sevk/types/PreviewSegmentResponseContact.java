@@ -1,12 +1,11 @@
 package io.sevk.types;
 
-import java.util.Date;
 import java.util.Map;
 
-public class PreviewSegmentResponseContact {
-    public String id;
-    public String email;
-    public Boolean subscribed;
-    public Map<String, Object> data;
-    public Date createdAt;
+public class PreviewSegmentResponseContact extends ContactSummary {
+    private Map<String, Object> data;
+
+    public Map<String, Object> getData() {
+        return data;
+    }
 }

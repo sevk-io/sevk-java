@@ -1,34 +1,23 @@
 package io.sevk.types;
 
-public class UpdateInboundRouteRequest {
-    public String name;
-    public String pattern;
-    public String target;
-    public Integer priority;
-    public Boolean enabled;
-
+public class UpdateInboundRouteRequest extends InboundRouteFields<UpdateInboundRouteRequest> {
+    @Override
     public UpdateInboundRouteRequest name(String name) {
-        this.name = name;
-        return this;
+        return super.name(name);
     }
 
+    @Override
     public UpdateInboundRouteRequest pattern(String pattern) {
-        this.pattern = pattern;
-        return this;
+        return super.pattern(pattern);
     }
 
+    @Override
     public UpdateInboundRouteRequest target(String target) {
-        this.target = target;
-        return this;
+        return super.target(target);
     }
 
-    public UpdateInboundRouteRequest priority(Integer priority) {
-        this.priority = priority;
-        return this;
-    }
-
-    public UpdateInboundRouteRequest enabled(Boolean enabled) {
-        this.enabled = enabled;
+    @Override
+    protected UpdateInboundRouteRequest self() {
         return this;
     }
 }

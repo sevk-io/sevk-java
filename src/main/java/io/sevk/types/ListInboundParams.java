@@ -1,36 +1,11 @@
 package io.sevk.types;
 
-public class ListInboundParams extends ListParams {
-    public InboundEmailStatus status;
-    public String domainId;
-    public String broadcastId;
-    public Boolean isSpam;
-    public Boolean isVirus;
-
-    public ListInboundParams page(Integer page) {
-        this.page = page;
-        return this;
-    }
-
-    public ListInboundParams limit(Integer limit) {
-        this.limit = limit;
-        return this;
-    }
-
-    public ListInboundParams after(String after) {
-        this.after = after;
-        return this;
-    }
-
-    public ListInboundParams before(String before) {
-        this.before = before;
-        return this;
-    }
-
-    public ListInboundParams search(String search) {
-        this.search = search;
-        return this;
-    }
+public final class ListInboundParams extends SearchableParams<ListInboundParams> {
+    private InboundEmailStatus status;
+    private String domainId;
+    private String broadcastId;
+    private Boolean isSpam;
+    private Boolean isVirus;
 
     public ListInboundParams status(InboundEmailStatus status) {
         this.status = status;
@@ -54,6 +29,31 @@ public class ListInboundParams extends ListParams {
 
     public ListInboundParams isVirus(Boolean isVirus) {
         this.isVirus = isVirus;
+        return this;
+    }
+
+    public InboundEmailStatus getStatus() {
+        return status;
+    }
+
+    public String getDomainId() {
+        return domainId;
+    }
+
+    public String getBroadcastId() {
+        return broadcastId;
+    }
+
+    public Boolean getIsSpam() {
+        return isSpam;
+    }
+
+    public Boolean getIsVirus() {
+        return isVirus;
+    }
+
+    @Override
+    protected ListInboundParams self() {
         return this;
     }
 }

@@ -1,9 +1,17 @@
 package io.sevk.types;
 
 public class CreateTemplateRequest {
-    public String title;
-    public String content;
-    public ContentStyle style;
+    private String title;
+    private String content;
+    private ContentStyle style;
+
+    public CreateTemplateRequest() {
+    }
+
+    public CreateTemplateRequest(String title, String content) {
+        this.title = title;
+        this.content = content;
+    }
 
     public CreateTemplateRequest title(String title) {
         this.title = title;
@@ -18,5 +26,17 @@ public class CreateTemplateRequest {
     public CreateTemplateRequest style(ContentStyle style) {
         this.style = style;
         return this;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public String getContent() {
+        return content;
+    }
+
+    public ContentStyle getStyle() {
+        return style;
     }
 }

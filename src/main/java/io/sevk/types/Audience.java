@@ -1,18 +1,29 @@
 package io.sevk.types;
 
-import java.util.Date;
+public class Audience extends AudienceMutationResponse {
+    private long contactsCount;
+    private long subscribedContactsCount;
+    private long broadcastsCount;
+    private long topicsCount;
+    private long segmentsCount;
 
-public class Audience {
-    public String id;
-    public String name;
-    public String description;
-    public AudienceVisibility visibility;
-    public String projectId;
-    public Date createdAt;
-    public Date updatedAt;
-    public Long contactsCount;
-    public Long subscribedContactsCount;
-    public Long broadcastsCount;
-    public Long topicsCount;
-    public Long segmentsCount;
+    public long getContactsCount() {
+        return contactsCount;
+    }
+
+    public long getSubscribedContactsCount() {
+        return subscribedContactsCount;
+    }
+
+    public long getBroadcastsCount() {
+        return broadcastsCount;
+    }
+
+    public long getTopicsCount() {
+        return topicsCount;
+    }
+
+    public long getSegmentsCount() {
+        return segmentsCount;
+    }
 }

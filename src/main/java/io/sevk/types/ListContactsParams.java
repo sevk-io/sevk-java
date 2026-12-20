@@ -1,41 +1,29 @@
 package io.sevk.types;
 
-public class ListContactsParams extends ListParams {
-    public String excludeAudience;
-    public Boolean subscribed;
+public final class ListContactsParams extends SubscriptionFilterParams<ListContactsParams> {
+    private String externalId;
+    private String excludeAudienceId;
 
-    public ListContactsParams page(Integer page) {
-        this.page = page;
+    public ListContactsParams externalId(String externalId) {
+        this.externalId = externalId;
         return this;
     }
 
-    public ListContactsParams limit(Integer limit) {
-        this.limit = limit;
+    public ListContactsParams excludeAudienceId(String excludeAudienceId) {
+        this.excludeAudienceId = excludeAudienceId;
         return this;
     }
 
-    public ListContactsParams after(String after) {
-        this.after = after;
-        return this;
+    public String getExternalId() {
+        return externalId;
     }
 
-    public ListContactsParams before(String before) {
-        this.before = before;
-        return this;
+    public String getExcludeAudienceId() {
+        return excludeAudienceId;
     }
 
-    public ListContactsParams search(String search) {
-        this.search = search;
-        return this;
-    }
-
-    public ListContactsParams excludeAudience(String excludeAudience) {
-        this.excludeAudience = excludeAudience;
-        return this;
-    }
-
-    public ListContactsParams subscribed(Boolean subscribed) {
-        this.subscribed = subscribed;
+    @Override
+    protected ListContactsParams self() {
         return this;
     }
 }

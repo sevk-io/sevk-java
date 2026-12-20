@@ -1,8 +1,8 @@
 package io.sevk.types;
 
 public class UpdateTopicRequest {
-    public String name;
-    public String description;
+    private String name;
+    private String description;
     public UpdateTopicRequest name(String name) {
         this.name = name;
         return this;
@@ -11,5 +11,13 @@ public class UpdateTopicRequest {
     public UpdateTopicRequest description(String description) {
         this.description = description;
         return this;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getDescription() {
+        return description;
     }
 }

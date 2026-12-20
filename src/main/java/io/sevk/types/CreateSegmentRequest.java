@@ -2,35 +2,49 @@ package io.sevk.types;
 
 import java.util.List;
 
-public class CreateSegmentRequest {
-    public String name;
-    public List<SegmentRule> rules;
-    public LogicalOperator operator;
-    public List<String> limitToTopics;
-    public List<SegmentGroup> groups;
+public class CreateSegmentRequest extends SegmentFields<CreateSegmentRequest> {
+    private String audienceId;
+    private String name;
+
+    public CreateSegmentRequest() {
+    }
+
+    public CreateSegmentRequest(String audienceId, String name, List<SegmentRule> rules, LogicalOperator operator) {
+        super(rules, operator);
+        this.audienceId = audienceId;
+        this.name = name;
+    }
+
+    public CreateSegmentRequest audienceId(String audienceId) {
+        this.audienceId = audienceId;
+        return this;
+    }
 
     public CreateSegmentRequest name(String name) {
         this.name = name;
         return this;
     }
 
+    @Override
     public CreateSegmentRequest rules(List<SegmentRule> rules) {
-        this.rules = rules;
-        return this;
+        return super.rules(rules);
     }
 
+    @Override
     public CreateSegmentRequest operator(LogicalOperator operator) {
-        this.operator = operator;
-        return this;
+        return super.operator(operator);
     }
 
-    public CreateSegmentRequest limitToTopics(List<String> limitToTopics) {
-        this.limitToTopics = limitToTopics;
-        return this;
+    public String getAudienceId() {
+        return audienceId;
     }
 
-    public CreateSegmentRequest groups(List<SegmentGroup> groups) {
-        this.groups = groups;
+    public String getName() {
+        return name;
+    }
+
+    @Override
+    protected CreateSegmentRequest self() {
         return this;
     }
 }

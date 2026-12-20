@@ -1,15 +1,19 @@
 package io.sevk.types;
 
-import java.util.Date;
+public class Topic extends TopicMutationResponse {
+    private long contactsCount;
+    private long subscribedContactsCount;
+    private long broadcastsCount;
 
-public class Topic {
-    public String id;
-    public String name;
-    public String description;
-    public String audienceId;
-    public Date createdAt;
-    public Date updatedAt;
-    public Long contactsCount;
-    public Long subscribedContactsCount;
-    public Long broadcastsCount;
+    public long getContactsCount() {
+        return contactsCount;
+    }
+
+    public long getSubscribedContactsCount() {
+        return subscribedContactsCount;
+    }
+
+    public long getBroadcastsCount() {
+        return broadcastsCount;
+    }
 }

@@ -1,5 +1,9 @@
 package io.sevk.types;
 
 public class InboundSecurityConfigPlatform {
-    public Long maxAttachmentSizeCap;
+    private long maxAttachmentSizeCap;
+
+    public long getMaxAttachmentSizeCap() {
+        return maxAttachmentSizeCap;
+    }
 }

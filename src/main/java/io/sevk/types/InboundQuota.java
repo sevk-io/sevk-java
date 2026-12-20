@@ -1,17 +1,26 @@
 package io.sevk.types;
 
-import java.util.Date;
+import java.time.Instant;
 
-public class InboundQuota {
-    public String projectId;
-    public Date createdAt;
-    public Date updatedAt;
-    public Integer monthlyEmailLimit;
-    public int monthlyEmailsUsed;
-    public Integer freeMonthlyInboundEmails;
-    public int freeEmailsUsed;
-    public double inboundEmailPrice;
-    public Date resetAt;
-    public Date pausedAt;
-    public String pausedReason;
+public class InboundQuota extends InboundAllowance {
+    private String projectId;
+    private String emailPrice;
+    private Instant createdAt;
+    private Instant updatedAt;
+
+    public String getProjectId() {
+        return projectId;
+    }
+
+    public String getEmailPrice() {
+        return emailPrice;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
 }

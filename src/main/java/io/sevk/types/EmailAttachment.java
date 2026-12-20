@@ -1,10 +1,19 @@
 package io.sevk.types;
 
 public class EmailAttachment {
-    public String filename;
-    public String content;
-    public String contentType;
-    public String cid;
+    private String filename;
+    private String content;
+    private String contentType;
+    private String contentId;
+
+    public EmailAttachment() {
+    }
+
+    public EmailAttachment(String filename, String content, String contentType) {
+        this.filename = filename;
+        this.content = content;
+        this.contentType = contentType;
+    }
 
     public EmailAttachment filename(String filename) {
         this.filename = filename;
@@ -21,8 +30,24 @@ public class EmailAttachment {
         return this;
     }
 
-    public EmailAttachment cid(String cid) {
-        this.cid = cid;
+    public EmailAttachment contentId(String contentId) {
+        this.contentId = contentId;
         return this;
+    }
+
+    public String getFilename() {
+        return filename;
+    }
+
+    public String getContent() {
+        return content;
+    }
+
+    public String getContentType() {
+        return contentType;
+    }
+
+    public String getContentId() {
+        return contentId;
     }
 }

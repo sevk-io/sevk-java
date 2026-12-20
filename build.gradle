@@ -1,12 +1,15 @@
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+
 plugins {
     id 'java-library'
     id 'maven-publish'
     id 'signing'
     id 'net.thebugmc.gradle.sonatype-central-portal-publisher' version '1.2.4'
+    id 'com.gradleup.shadow' version '9.6.1' apply false
 }
 
 group = 'io.sevk'
-version = '1.1.0'
+version = '1.2.0'
 
 java {
     sourceCompatibility = JavaVersion.VERSION_11
@@ -17,7 +20,10 @@ java {
 
 
 configurations {
+    highlight
     bundledHighlight
+    compileOnly.extendsFrom bundledHighlight
+    testImplementation.extendsFrom bundledHighlight
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -30,6 +36,14 @@ processResources {
     }
 }
 
+def relocateHighlight = tasks.register('relocateHighlight', ShadowJar) {
+    configurations = [project.configurations.highlight]
+    relocate 'com.codewaves.codehighlight', 'io.sevk.internal.codehighlight'
+    exclude 'META-INF/maven/**', 'META-INF/MANIFEST.MF'
+    archiveFileName = 'highlight-relocated.jar'
+    destinationDirectory = layout.buildDirectory.dir('relocated')
+}
+
 repositories {
     mavenCentral()
     maven { url = uri('https://jitpack.io') }
@@ -39,9 +53,8 @@ dependencies {
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     implementation 'com.fifesoft:rsyntaxtextarea:3.5.3'
     api 'com.google.code.gson:gson:2.10.1'
-    compileOnly 'com.github.Codewaves:Highlight.java:1.0.2'
-    bundledHighlight 'com.github.Codewaves:Highlight.java:1.0.2'
-    testImplementation 'com.github.Codewaves:Highlight.java:1.0.2'
+    highlight 'com.github.Codewaves:Highlight.java:1.0.2'
+    bundledHighlight files(relocateHighlight)
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.1'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
@@ -74,8 +87,8 @@ centralPortal {
     password = findProperty('ossrhPassword') ?: System.getenv('OSSRH_PASSWORD')
 
     pom {
-        name = 'Sevk Java SDK'
-        description = 'Official Java SDK for the Sevk email platform'
+        name = 'sevk Java SDK'
+        description = 'Java SDK for the sevk API'
         url = 'https://github.com/sevk-io/sevk-java'
 
         licenses {

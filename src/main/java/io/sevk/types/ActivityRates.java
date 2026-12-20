@@ -1,8 +1,24 @@
 package io.sevk.types;
 
 public class ActivityRates {
-    public double open;
-    public double click;
-    public double bounce;
-    public double delivery;
+    private double open;
+    private double click;
+    private double bounce;
+    private double delivery;
+
+    public double getOpen() {
+        return open;
+    }
+
+    public double getClick() {
+        return click;
+    }
+
+    public double getBounce() {
+        return bounce;
+    }
+
+    public double getDelivery() {
+        return delivery;
+    }
 }

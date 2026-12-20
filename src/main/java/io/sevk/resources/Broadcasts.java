@@ -6,34 +6,24 @@ import io.sevk.SevkClient;
 import io.sevk.types.ActiveBroadcastListResponse;
 import io.sevk.types.Broadcast;
 import io.sevk.types.BroadcastAnalytics;
-import io.sevk.types.BroadcastCancelResponse;
 import io.sevk.types.BroadcastCostEstimate;
-import io.sevk.types.BroadcastEmail;
 import io.sevk.types.BroadcastEmailListResponse;
 import io.sevk.types.BroadcastListResponse;
 import io.sevk.types.BroadcastRecipientEstimate;
 import io.sevk.types.BroadcastRecipientEstimateRequest;
-import io.sevk.types.BroadcastLifecycleStatus;
 import io.sevk.types.BroadcastStatus;
 import io.sevk.types.BroadcastSummary;
 import io.sevk.types.BroadcastWithVariants;
-import io.sevk.types.BroadcastUpdate;
 import io.sevk.types.CreateBroadcastRequest;
 import io.sevk.types.DeleteResponse;
 import io.sevk.types.ListBroadcastsParams;
-import io.sevk.types.ListParams;
 import io.sevk.types.PaginationParams;
 import io.sevk.types.SendTestRequest;
 import io.sevk.types.SendTestResponse;
 import io.sevk.types.UpdateBroadcastRequest;
-import java.util.Collections;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
-/**
- * Broadcasts resource for managing email broadcasts.
- */
 public class Broadcasts {
     private final SevkClient client;
 
@@ -41,231 +31,153 @@ public class Broadcasts {
         this.client = client;
     }
 
-    /**
-     * Lists broadcasts using default pagination.
-     */
+    /** Lists broadcasts. */
     public BroadcastListResponse list() {
         return list(null);
     }
 
-    /**
-     * Lists broadcasts with optional pagination, search, and status filters.
-     */
-    public BroadcastListResponse list(ListParams params) {
+    /** Lists broadcasts. */
+    public BroadcastListResponse list(ListBroadcastsParams params) {
         Map<String, String> queryParams = new HashMap<>();
 
         if (params != null) {
-            if (params.page != null) {
-                queryParams.put("page", params.page.toString());
-            }
-            if (params.limit != null) {
-                queryParams.put("limit", params.limit.toString());
-            }
-            if (params.search != null) {
-                queryParams.put("search", params.search);
-            }
-            if (params.after != null) {
-                queryParams.put("after", params.after);
-            }
-            if (params.before != null) {
-                queryParams.put("before", params.before);
-            }
-
-            if (params instanceof ListBroadcastsParams) {
-                BroadcastLifecycleStatus status = ((ListBroadcastsParams) params).status;
-
-                if (status != null) {
-                    queryParams.put("status", status.name());
-                }
+            PaginationQuery.addTo(queryParams, params);
+            if (params.getStatus() != null) {
+                queryParams.put("status", params.getStatus().name());
             }
         }
 
         return client.get("/broadcasts", queryParams, BroadcastListResponse.class);
     }
 
-    /**
-     * Retrieves a broadcast by ID and includes its delivery state.
-     */
+    /** Gets a broadcast. */
     public Broadcast get(String id) {
-        return client.get("/broadcasts/" + id, Broadcast.class);
+        return client.get(SevkClient.path("broadcasts", id), Broadcast.class);
     }
 
-    /**
-     * Creates a draft or scheduled broadcast for a target group.
-     */
+    /** Creates a draft broadcast. */
     public BroadcastWithVariants create(CreateBroadcastRequest request) {
         return client.post("/broadcasts", request, BroadcastWithVariants.class);
     }
 
-    /**
-     * Updates a broadcast while preserving omitted fields.
-     */
-    public BroadcastUpdate update(String id, UpdateBroadcastRequest request) {
+    /** Updates a draft broadcast. */
+    public BroadcastWithVariants update(String id, UpdateBroadcastRequest request) {
         if (request == null) {
-            return client.put("/broadcasts/" + id, null, BroadcastUpdate.class);
+            return client.put(SevkClient.path("broadcasts", id), null, BroadcastWithVariants.class);
         }
 
         JsonObject body = client.serializeObject(request);
 
-        if (request.isReplyToSet() && request.replyTo == null) {
+        if (request.isReplyToSet() && request.getReplyTo() == null) {
             body.add("replyTo", JsonNull.INSTANCE);
         }
-        if (request.isScheduledAtSet() && request.scheduledAt == null) {
+        if (request.isScheduledAtSet() && request.getScheduledAt() == null) {
             body.add("scheduledAt", JsonNull.INSTANCE);
         }
-        if (request.isOpenTrackingSet() && request.openTracking == null) {
+        if (request.isOpenTrackingSet() && request.getOpenTracking() == null) {
             body.add("openTracking", JsonNull.INSTANCE);
         }
-        if (request.isClickTrackingSet() && request.clickTracking == null) {
+        if (request.isClickTrackingSet() && request.getClickTracking() == null) {
             body.add("clickTracking", JsonNull.INSTANCE);
         }
-        if (request.isVariantsSet() && request.variants == null) {
+        if (request.isVariantsSet() && request.getVariants() == null) {
             body.add("variants", JsonNull.INSTANCE);
         }
-        if (request.isAbTestSet() && request.abTest == null) {
+        if (request.isAbTestSet() && request.getAbTest() == null) {
             body.add("abTest", JsonNull.INSTANCE);
         }
-        if (request.isAudienceIdSet() && request.audienceId == null) {
+        if (request.isAudienceIdSet() && request.getAudienceId() == null) {
             body.add("audienceId", JsonNull.INSTANCE);
         }
-        if (request.isTopicIdSet() && request.topicId == null) {
+        if (request.isTopicIdSet() && request.getTopicId() == null) {
             body.add("topicId", JsonNull.INSTANCE);
         }
-        if (request.isSegmentIdSet() && request.segmentId == null) {
+        if (request.isSegmentIdSet() && request.getSegmentId() == null) {
             body.add("segmentId", JsonNull.INSTANCE);
         }
 
-        return client.put("/broadcasts/" + id, body, BroadcastUpdate.class);
+        return client.put(SevkClient.path("broadcasts", id), body, BroadcastWithVariants.class);
     }
 
-    /**
-     * Deletes a broadcast that has not been sent.
-     */
+    /** Deletes a broadcast. */
     public DeleteResponse delete(String id) {
-        return client.delete("/broadcasts/" + id, DeleteResponse.class);
+        return client.delete(SevkClient.path("broadcasts", id), DeleteResponse.class);
     }
 
-    /**
-     * Queues a prepared broadcast for delivery.
-     */
+    /** Sends a broadcast now or at its scheduled time. */
     public BroadcastSummary send(String id) {
-        return client.post("/broadcasts/" + id + "/send", null, BroadcastSummary.class);
+        return client.post(SevkClient.path("broadcasts", id, "send"), BroadcastSummary.class);
     }
 
-    /**
-     * Cancels a broadcast when its state still allows cancellation.
-     */
-    public BroadcastCancelResponse cancel(String id) {
-        return client.post("/broadcasts/" + id + "/cancel", null, BroadcastCancelResponse.class);
+    /** Cancels a scheduled, starting or sending broadcast. */
+    public BroadcastSummary cancel(String id) {
+        return client.post(SevkClient.path("broadcasts", id, "cancel"), BroadcastSummary.class);
     }
 
-    /**
-     * Sends a broadcast to test recipients without starting the campaign.
-     */
+    /** Sends a test copy of a broadcast. */
     public SendTestResponse test(String id, SendTestRequest request) {
         return test(id, request, null);
     }
 
-    /**
-     * Sends a broadcast to test recipients with optional retry idempotency.
-     */
-    public SendTestResponse test(String id, SendTestRequest request, TestOptions options) {
+    /** Sends a test copy of a broadcast. */
+    public SendTestResponse test(String id, SendTestRequest request, SendOptions options) {
         return client.post(
-            "/broadcasts/" + id + "/test",
+            SevkClient.path("broadcasts", id, "test"),
             request,
             SendTestResponse.class,
-            idempotencyHeaders(options)
+            SendOptions.headers(options)
         );
     }
 
-    private static Map<String, String> idempotencyHeaders(TestOptions options) {
-        if (options == null || options.idempotencyKey == null) {
-            return null;
-        }
-
-        return Collections.singletonMap("Idempotency-Key", options.idempotencyKey);
-    }
-
-    /** Per-call options for a retry-safe broadcast test send. */
-    public static class TestOptions {
-        public String idempotencyKey;
-
-        public TestOptions idempotencyKey(String key) {
-            this.idempotencyKey = key;
-            return this;
-        }
-    }
-
-    /**
-     * Returns aggregate delivery and engagement analytics for a broadcast.
-     */
+    /** Gets the analytics of a broadcast. */
     public BroadcastAnalytics analytics(String id) {
-        return client.get("/broadcasts/" + id + "/analytics", BroadcastAnalytics.class);
+        return client.get(SevkClient.path("broadcasts", id, "analytics"), BroadcastAnalytics.class);
     }
 
-    /**
-     * Returns live scheduling and delivery progress for a broadcast.
-     */
+    /** Gets the sending progress of a broadcast. */
     public BroadcastStatus status(String id) {
-        return client.get("/broadcasts/" + id + "/status", BroadcastStatus.class);
+        return client.get(SevkClient.path("broadcasts", id, "status"), BroadcastStatus.class);
     }
 
-    /**
-     * Lists email deliveries created for a broadcast using default pagination.
-     */
+    /** Lists the emails a broadcast produced. */
     public BroadcastEmailListResponse emails(String id) {
         return emails(id, null);
     }
 
-    /**
-     * Lists email deliveries created for a broadcast with pagination.
-     */
+    /** Lists the emails a broadcast produced. */
     public BroadcastEmailListResponse emails(String id, PaginationParams params) {
         Map<String, String> queryParams = new HashMap<>();
 
         if (params != null) {
-            if (params.page != null) {
-                queryParams.put("page", params.page.toString());
-            }
-            if (params.limit != null) {
-                queryParams.put("limit", params.limit.toString());
-            }
-            if (params.after != null) {
-                queryParams.put("after", params.after);
-            }
-            if (params.before != null) {
-                queryParams.put("before", params.before);
-            }
+            PaginationQuery.addTo(queryParams, params);
         }
 
-        return client.get("/broadcasts/" + id + "/emails", queryParams, BroadcastEmailListResponse.class);
+        return client.get(SevkClient.path("broadcasts", id, "emails"), queryParams, BroadcastEmailListResponse.class);
     }
 
-    /** Returns only email items from the selected broadcast page. */
-    public List<BroadcastEmail> emailItems(String id, PaginationParams params) {
-        BroadcastEmailListResponse response = emails(id, params);
-
-        return response != null && response.items != null ? response.items : Collections.emptyList();
-    }
-
-    /**
-     * Estimates delivery cost without sending the broadcast.
-     */
+    /** Estimates the cost of sending a broadcast. */
     public BroadcastCostEstimate estimateCost(String id) {
-        return client.get("/broadcasts/" + id + "/estimate-cost", BroadcastCostEstimate.class);
+        return client.get(SevkClient.path("broadcasts", id, "estimate-cost"), BroadcastCostEstimate.class);
     }
 
-    /**
-     * Resolves the subscribed recipient count for a broadcast target.
-     */
+    /** Counts the recipients a broadcast target resolves to. */
     public BroadcastRecipientEstimate estimateRecipients(BroadcastRecipientEstimateRequest request) {
         return client.post("/broadcasts/estimate-recipients", request, BroadcastRecipientEstimate.class);
     }
 
-    /**
-     * Lists broadcasts that are currently scheduled or processing.
-     */
+    /** Lists the broadcasts that are starting, sending or cancelling. */
     public ActiveBroadcastListResponse active() {
-        return client.get("/broadcasts/active", ActiveBroadcastListResponse.class);
+        return active(null);
+    }
+
+    /** Lists the broadcasts that are starting, sending or cancelling. */
+    public ActiveBroadcastListResponse active(PaginationParams params) {
+        Map<String, String> queryParams = new HashMap<>();
+
+        if (params != null) {
+            PaginationQuery.addTo(queryParams, params);
+        }
+
+        return client.get("/broadcasts/active", queryParams, ActiveBroadcastListResponse.class);
     }
 }

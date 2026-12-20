@@ -8,21 +8,12 @@ import io.sevk.types.PaginationParams;
 import io.sevk.types.RotateWebhookResponse;
 import io.sevk.types.UpdateWebhookRequest;
 import io.sevk.types.Webhook;
-import io.sevk.types.WebhookEvent;
-import io.sevk.types.WebhookEventDetail;
-import io.sevk.types.WebhookEventType;
 import io.sevk.types.WebhookEventsResponse;
 import io.sevk.types.WebhookListResponse;
 import io.sevk.types.WebhookTestResponse;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
-/**
- * Webhooks resource for managing webhooks.
- */
 public class Webhooks {
     private final SevkClient client;
 
@@ -30,116 +21,54 @@ public class Webhooks {
         this.client = client;
     }
 
+    /** Rotates the signing secret of a webhook. */
     public RotateWebhookResponse rotate(String id) {
-        return client.post("/webhooks/" + id + "/rotate", null, RotateWebhookResponse.class);
+        return client.post(SevkClient.path("webhooks", id, "rotate"), RotateWebhookResponse.class);
     }
 
-    /**
-     * Lists configured webhooks and their recent delivery health.
-     */
+    /** Lists webhooks. */
     public WebhookListResponse list() {
         return list(null);
     }
 
+    /** Lists webhooks. */
     public WebhookListResponse list(PaginationParams params) {
         Map<String, String> queryParams = new HashMap<>();
 
         if (params != null) {
-            if (params.page != null) {
-                queryParams.put("page", params.page.toString());
-            }
-            if (params.limit != null) {
-                queryParams.put("limit", params.limit.toString());
-            }
-            if (params.after != null) {
-                queryParams.put("after", params.after);
-            }
-            if (params.before != null) {
-                queryParams.put("before", params.before);
-            }
+            PaginationQuery.addTo(queryParams, params);
         }
 
-        WebhookListResponse response = client.get("/webhooks", queryParams, WebhookListResponse.class);
-
-        if (response == null) {
-            response = new WebhookListResponse();
-        }
-        if (response.items == null) {
-            response.items = Collections.emptyList();
-        }
-
-        return response;
+        return client.get("/webhooks", queryParams, WebhookListResponse.class);
     }
 
-    /**
-     * Retrieves a webhook and its recent delivery state.
-     */
+    /** Gets a webhook. */
     public Webhook get(String id) {
-        return client.get("/webhooks/" + id, Webhook.class);
+        return client.get(SevkClient.path("webhooks", id), Webhook.class);
     }
 
-    /**
-     * Creates a webhook and returns its usable whsec_ signing secret exactly once.
-     */
+    /** Creates a webhook. */
     public CreatedWebhook create(CreateWebhookRequest request) {
         return client.post("/webhooks", request, CreatedWebhook.class);
     }
 
-    /**
-     * Updates a webhook while preserving omitted fields.
-     */
+    /** Updates a webhook. */
     public Webhook update(String id, UpdateWebhookRequest request) {
-        return client.put("/webhooks/" + id, request, Webhook.class);
+        return client.put(SevkClient.path("webhooks", id), request, Webhook.class);
     }
 
-    /**
-     * Deletes a webhook and stops future deliveries to its URL.
-     */
+    /** Deletes a webhook. */
     public DeleteResponse delete(String id) {
-        return client.delete("/webhooks/" + id, DeleteResponse.class);
+        return client.delete(SevkClient.path("webhooks", id), DeleteResponse.class);
     }
 
-    /**
-     * Sends a test event and returns the delivery result.
-     */
+    /** Sends a test delivery to a webhook. */
     public WebhookTestResponse test(String id) {
-        return client.post("/webhooks/" + id + "/test", null, WebhookTestResponse.class);
+        return client.post(SevkClient.path("webhooks", id, "test"), WebhookTestResponse.class);
     }
 
-    /**
-     * Lists event names that can be assigned to a webhook.
-     */
+    /** Lists the event types a webhook can subscribe to. */
     public WebhookEventsResponse events() {
         return client.get("/webhooks/events", WebhookEventsResponse.class);
-    }
-
-    /** Flattens the webhook event catalog into event rows. */
-    public List<WebhookEvent> eventItems() {
-        WebhookEventsResponse response = events();
-        if (response == null || response.items == null) {
-            return Collections.emptyList();
-        }
-
-        List<WebhookEvent> result = new ArrayList<>();
-
-        for (WebhookEventType name : response.items) {
-            WebhookEvent event = new WebhookEvent();
-            event.name = name;
-
-            String eventName = name.wireValue();
-
-            if (response.events != null && response.events.containsKey(eventName)) {
-                WebhookEventDetail detail = response.events.get(eventName);
-
-                if (detail != null) {
-                    event.description = detail.description;
-                    event.category = detail.category;
-                }
-            }
-
-            result.add(event);
-        }
-
-        return result;
     }
 }

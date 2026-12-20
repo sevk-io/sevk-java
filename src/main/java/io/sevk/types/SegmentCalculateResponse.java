@@ -1,10 +1,26 @@
 package io.sevk.types;
 
-import java.util.Date;
+import java.time.Instant;
 
 public class SegmentCalculateResponse {
-    public Integer count;
-    public String segmentId;
-    public String segmentName;
-    public Date lastRunAt;
+    private int contactsCount;
+    private String segmentId;
+    private String segmentName;
+    private Instant lastRunAt;
+
+    public int getContactsCount() {
+        return contactsCount;
+    }
+
+    public String getSegmentId() {
+        return segmentId;
+    }
+
+    public String getSegmentName() {
+        return segmentName;
+    }
+
+    public Instant getLastRunAt() {
+        return lastRunAt;
+    }
 }

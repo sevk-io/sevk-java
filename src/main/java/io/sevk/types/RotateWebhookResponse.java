@@ -1,6 +1,14 @@
 package io.sevk.types;
 
 public class RotateWebhookResponse {
-    public String id;
-    public String secret;
+    private String id;
+    private String secret;
+
+    public String getId() {
+        return id;
+    }
+
+    public String getSecret() {
+        return secret;
+    }
 }

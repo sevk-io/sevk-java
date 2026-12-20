@@ -1,6 +1,14 @@
 package io.sevk.types;
 
 public class InboundMxRecord {
-    public String exchange;
-    public Integer priority;
+    private String exchange;
+    private int priority;
+
+    public String getExchange() {
+        return exchange;
+    }
+
+    public int getPriority() {
+        return priority;
+    }
 }

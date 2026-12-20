@@ -1,9 +1,17 @@
 package io.sevk.types;
 
 public class AddInboundBlocklistRequest {
-    public InboundBlocklistType type;
-    public String value;
-    public String reason;
+    private InboundBlocklistType type;
+    private String value;
+    private String reason;
+
+    public AddInboundBlocklistRequest() {
+    }
+
+    public AddInboundBlocklistRequest(InboundBlocklistType type, String value) {
+        this.type = type;
+        this.value = value;
+    }
 
     public AddInboundBlocklistRequest type(InboundBlocklistType type) {
         this.type = type;
@@ -18,5 +26,17 @@ public class AddInboundBlocklistRequest {
     public AddInboundBlocklistRequest reason(String reason) {
         this.reason = reason;
         return this;
+    }
+
+    public InboundBlocklistType getType() {
+        return type;
+    }
+
+    public String getValue() {
+        return value;
+    }
+
+    public String getReason() {
+        return reason;
     }
 }

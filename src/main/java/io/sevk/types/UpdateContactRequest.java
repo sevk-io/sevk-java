@@ -1,30 +1,19 @@
 package io.sevk.types;
 
-import java.util.Map;
-
-public class UpdateContactRequest {
-    public String email;
-    public Boolean subscribed;
-    public Map<String, Object> data;
-    private transient boolean dataSet;
+public class UpdateContactRequest extends ContactUpdateFields<UpdateContactRequest> {
+    private String email;
 
     public UpdateContactRequest email(String email) {
         this.email = email;
         return this;
     }
 
-    public UpdateContactRequest subscribed(Boolean subscribed) {
-        this.subscribed = subscribed;
-        return this;
+    public String getEmail() {
+        return email;
     }
 
-    public UpdateContactRequest data(Map<String, Object> data) {
-        this.data = data;
-        this.dataSet = true;
+    @Override
+    protected UpdateContactRequest self() {
         return this;
-    }
-
-    public boolean isDataSet() {
-        return dataSet;
     }
 }

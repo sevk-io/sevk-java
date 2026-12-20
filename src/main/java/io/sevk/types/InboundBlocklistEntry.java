@@ -1,12 +1,36 @@
 package io.sevk.types;
 
-import java.util.Date;
+import java.time.Instant;
 
 public class InboundBlocklistEntry {
-    public String id;
-    public InboundBlocklistType type;
-    public String value;
-    public String reason;
-    public String projectId;
-    public Date createdAt;
+    private String id;
+    private InboundBlocklistType type;
+    private String value;
+    private String reason;
+    private String projectId;
+    private Instant createdAt;
+
+    public String getId() {
+        return id;
+    }
+
+    public InboundBlocklistType getType() {
+        return type;
+    }
+
+    public String getValue() {
+        return value;
+    }
+
+    public String getReason() {
+        return reason;
+    }
+
+    public String getProjectId() {
+        return projectId;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
 }

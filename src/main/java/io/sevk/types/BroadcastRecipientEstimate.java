@@ -1,5 +1,9 @@
 package io.sevk.types;
 
 public class BroadcastRecipientEstimate {
-    public int count;
+    private int recipientCount;
+
+    public int getRecipientCount() {
+        return recipientCount;
+    }
 }

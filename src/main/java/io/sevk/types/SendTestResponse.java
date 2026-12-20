@@ -1,6 +1,14 @@
 package io.sevk.types;
 
 public class SendTestResponse {
-    public Integer testEmails;
-    public String message;
+    private int testEmailCount;
+    private String message;
+
+    public int getTestEmailCount() {
+        return testEmailCount;
+    }
+
+    public String getMessage() {
+        return message;
+    }
 }

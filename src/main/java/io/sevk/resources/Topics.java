@@ -1,26 +1,21 @@
 package io.sevk.resources;
 
 import io.sevk.SevkClient;
-import io.sevk.types.AddContactsToTopicResponse;
-import io.sevk.types.AudienceContactListResponse;
-import io.sevk.types.Contact;
+import io.sevk.types.AddContactsRequest;
+import io.sevk.types.AddContactsResponse;
+import io.sevk.types.AudienceScopedListParams;
+import io.sevk.types.ContactListResponse;
 import io.sevk.types.CreateTopicRequest;
 import io.sevk.types.DeleteResponse;
-import io.sevk.types.ListParams;
 import io.sevk.types.ListTopicContactsParams;
 import io.sevk.types.RemoveTopicContactResponse;
 import io.sevk.types.Topic;
 import io.sevk.types.TopicListResponse;
 import io.sevk.types.TopicMutationResponse;
 import io.sevk.types.UpdateTopicRequest;
-import java.util.Collections;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
-/**
- * Topics resource for managing audience topics.
- */
 public class Topics {
     private final SevkClient client;
 
@@ -28,127 +23,59 @@ public class Topics {
         this.client = client;
     }
 
-    /**
-     * Lists topics belonging to an audience using default pagination.
-     */
-    public TopicListResponse list(String audienceId) {
-        return list(audienceId, null);
+    /** Lists topics. */
+    public TopicListResponse list() {
+        return list(null);
     }
 
-    /**
-     * Lists topics belonging to an audience with optional filtering.
-     */
-    public TopicListResponse list(String audienceId, ListParams params) {
+    /** Lists topics. */
+    public TopicListResponse list(AudienceScopedListParams params) {
+        return client.get("/topics", AudienceScopedListQuery.from(params), TopicListResponse.class);
+    }
+
+    /** Creates a topic. */
+    public TopicMutationResponse create(CreateTopicRequest request) {
+        return client.post("/topics", request, TopicMutationResponse.class);
+    }
+
+    /** Gets a topic. */
+    public Topic get(String id) {
+        return client.get(SevkClient.path("topics", id), Topic.class);
+    }
+
+    /** Updates a topic. */
+    public TopicMutationResponse update(String id, UpdateTopicRequest request) {
+        return client.put(SevkClient.path("topics", id), request, TopicMutationResponse.class);
+    }
+
+    /** Deletes a topic. */
+    public DeleteResponse delete(String id) {
+        return client.delete(SevkClient.path("topics", id), DeleteResponse.class);
+    }
+
+    /** Adds contacts to a topic. */
+    public AddContactsResponse addContacts(String id, AddContactsRequest request) {
+        return client.post(SevkClient.path("topics", id, "contacts"), request, AddContactsResponse.class);
+    }
+
+    /** Removes a contact from a topic. */
+    public RemoveTopicContactResponse removeContact(String id, String contactId) {
+        return client.delete(SevkClient.path("topics", id, "contacts", contactId), RemoveTopicContactResponse.class);
+    }
+
+    /** Lists the contacts in a topic. */
+    public ContactListResponse listContacts(String id) {
+        return listContacts(id, null);
+    }
+
+    /** Lists the contacts in a topic. */
+    public ContactListResponse listContacts(String id, ListTopicContactsParams params) {
         Map<String, String> queryParams = new HashMap<>();
 
         if (params != null) {
-            if (params.page != null) {
-                queryParams.put("page", params.page.toString());
-            }
-            if (params.limit != null) {
-                queryParams.put("limit", params.limit.toString());
-            }
-            if (params.search != null) {
-                queryParams.put("search", params.search);
-            }
-            if (params.after != null) {
-                queryParams.put("after", params.after);
-            }
-            if (params.before != null) {
-                queryParams.put("before", params.before);
-            }
+            PaginationQuery.addTo(queryParams, params);
         }
 
-        return client.get("/audiences/" + audienceId + "/topics", queryParams, TopicListResponse.class);
-    }
-
-    /**
-     * Creates a subscription topic under an audience.
-     */
-    public TopicMutationResponse create(String audienceId, CreateTopicRequest request) {
-        return client.post("/audiences/" + audienceId + "/topics", request, TopicMutationResponse.class);
-    }
-
-    /**
-     * Retrieves a topic by ID.
-     */
-    public Topic get(String topicId) {
-        return client.get("/topics/" + topicId, Topic.class);
-    }
-
-    /**
-     * Updates a topic while preserving omitted fields.
-     */
-    public TopicMutationResponse update(String topicId, UpdateTopicRequest request) {
-        return client.put("/topics/" + topicId, request, TopicMutationResponse.class);
-    }
-
-    /**
-     * Deletes a topic without deleting its contacts or parent audience.
-     */
-    public DeleteResponse delete(String topicId) {
-        return client.delete("/topics/" + topicId, DeleteResponse.class);
-    }
-
-    /**
-     * Adds contacts to a topic, ignoring existing memberships.
-     */
-    public AddContactsToTopicResponse addContacts(String topicId, List<String> contactIds) {
-        Map<String, Object> body = new HashMap<>();
-
-        body.put("contactIds", contactIds);
-
-        return client.post("/topics/" + topicId + "/contacts", body, AddContactsToTopicResponse.class);
-    }
-
-    /**
-     * Removes a contact from a topic without deleting it.
-     */
-    public RemoveTopicContactResponse removeContact(String topicId, String contactId) {
-        return client.delete("/topics/" + topicId + "/contacts/" + contactId, RemoveTopicContactResponse.class);
-    }
-
-    /**
-     * Lists contacts attached to a topic using default pagination.
-     */
-    public AudienceContactListResponse listContacts(String topicId) {
-        return listContacts(topicId, null);
-    }
-
-    /**
-     * Lists contacts attached to a topic with optional filtering.
-     */
-    public AudienceContactListResponse listContacts(String topicId, ListTopicContactsParams params) {
-        Map<String, String> queryParams = new HashMap<>();
-
-        if (params != null) {
-            if (params.page != null) {
-                queryParams.put("page", params.page.toString());
-            }
-            if (params.limit != null) {
-                queryParams.put("limit", params.limit.toString());
-            }
-            if (params.search != null) {
-                queryParams.put("search", params.search);
-            }
-            if (params.after != null) {
-                queryParams.put("after", params.after);
-            }
-            if (params.before != null) {
-                queryParams.put("before", params.before);
-            }
-            if (params.subscribed != null) {
-                queryParams.put("subscribed", params.subscribed.toString());
-            }
-        }
-
-        return client.get("/topics/" + topicId + "/contacts", queryParams, AudienceContactListResponse.class);
-    }
-
-    /** Returns only contact items from the selected topic page. */
-    public List<Contact> listContactItems(String topicId, ListTopicContactsParams params) {
-        AudienceContactListResponse response = listContacts(topicId, params);
-
-        return response != null && response.items != null ? response.items : Collections.emptyList();
+        return client.get(SevkClient.path("topics", id, "contacts"), queryParams, ContactListResponse.class);
     }
 }

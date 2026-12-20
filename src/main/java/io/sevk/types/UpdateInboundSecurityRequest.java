@@ -3,12 +3,12 @@ package io.sevk.types;
 import java.util.List;
 
 public class UpdateInboundSecurityRequest {
-    public Boolean dmarcStrict;
-    public Boolean spfRequired;
-    public Boolean catchAllEnabled;
-    public List<String> acceptedRecipients;
-    public Long maxAttachmentSize;
-    public List<String> allowedMimeTypes;
+    private Boolean dmarcStrict;
+    private Boolean spfRequired;
+    private Boolean catchAllEnabled;
+    private List<String> acceptedRecipients;
+    private Long maxAttachmentSize;
+    private List<String> allowedMimeTypes;
     private Double spamThreshold;
     private transient boolean spamThresholdPresent;
 
@@ -60,5 +60,29 @@ public class UpdateInboundSecurityRequest {
     public UpdateInboundSecurityRequest allowedMimeTypes(List<String> allowedMimeTypes) {
         this.allowedMimeTypes = allowedMimeTypes;
         return this;
+    }
+
+    public Boolean getDmarcStrict() {
+        return dmarcStrict;
+    }
+
+    public Boolean getSpfRequired() {
+        return spfRequired;
+    }
+
+    public Boolean getCatchAllEnabled() {
+        return catchAllEnabled;
+    }
+
+    public List<String> getAcceptedRecipients() {
+        return acceptedRecipients;
+    }
+
+    public Long getMaxAttachmentSize() {
+        return maxAttachmentSize;
+    }
+
+    public List<String> getAllowedMimeTypes() {
+        return allowedMimeTypes;
     }
 }

@@ -1,7 +1,19 @@
 package io.sevk.types;
 
 public class BroadcastStatusWarning {
-    public BroadcastStatusWarningType type;
-    public String message;
-    public Integer failedCount;
+    private BroadcastStatusWarningType type;
+    private String message;
+    private int failedCount;
+
+    public BroadcastStatusWarningType getType() {
+        return type;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
+    public int getFailedCount() {
+        return failedCount;
+    }
 }

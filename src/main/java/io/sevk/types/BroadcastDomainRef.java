@@ -1,8 +1,24 @@
 package io.sevk.types;
 
 public class BroadcastDomainRef {
-    public String id;
-    public String domain;
-    public String senderName;
-    public Boolean verified;
+    private String id;
+    private String domain;
+    private String senderName;
+    private boolean verified;
+
+    public String getId() {
+        return id;
+    }
+
+    public String getDomain() {
+        return domain;
+    }
+
+    public String getSenderName() {
+        return senderName;
+    }
+
+    public boolean getVerified() {
+        return verified;
+    }
 }

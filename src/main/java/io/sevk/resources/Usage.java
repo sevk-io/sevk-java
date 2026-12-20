@@ -3,10 +3,6 @@ package io.sevk.resources;
 import io.sevk.SevkClient;
 import io.sevk.types.ProjectUsage;
 
-/**
- * Usage resource. Read the project's plan caps, balance, outbound
- * price, current resource counts, and email send-limit stats.
- */
 public class Usage {
     private final SevkClient client;
 
@@ -14,10 +10,8 @@ public class Usage {
         this.client = client;
     }
 
-    /**
-     * Returns current limits, resource counts, and email usage.
-     */
+    /** Gets the usage and limits of the project. */
     public ProjectUsage get() {
-        return client.get("/limits", ProjectUsage.class);
+        return client.get("/usage", ProjectUsage.class);
     }
 }

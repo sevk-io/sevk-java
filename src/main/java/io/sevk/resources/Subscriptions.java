@@ -13,14 +13,13 @@ public class Subscriptions {
         this.client = client;
     }
 
-    /** Subscribes a contact and optionally adds it to an audience. */
+    /** Subscribes a contact, creating it if it does not exist. */
     public SubscribeResponse subscribe(SubscribeRequest req) {
         return client.post("/subscriptions/subscribe", req, SubscribeResponse.class);
     }
 
-    /** Globally unsubscribes a contact and optionally attributes the action. */
+    /** Unsubscribes a contact from marketing email. */
     public UnsubscribeResponse unsubscribe(UnsubscribeRequest req) {
-
         return client.post("/subscriptions/unsubscribe", req, UnsubscribeResponse.class);
     }
 }

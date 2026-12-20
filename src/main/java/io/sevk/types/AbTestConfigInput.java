@@ -1,9 +1,17 @@
 package io.sevk.types;
 
 public class AbTestConfigInput {
-    public Integer testPercent;
-    public Integer evalAfterMinutes;
-    public AbTestMetric winnerMetric;
+    private Integer testPercent;
+    private Integer evalAfterMinutes;
+    private AbTestMetric winnerMetric;
+
+    public AbTestConfigInput() {
+    }
+
+    public AbTestConfigInput(Integer testPercent, Integer evalAfterMinutes) {
+        this.testPercent = testPercent;
+        this.evalAfterMinutes = evalAfterMinutes;
+    }
 
     public AbTestConfigInput testPercent(Integer testPercent) {
         this.testPercent = testPercent;
@@ -18,5 +26,17 @@ public class AbTestConfigInput {
     public AbTestConfigInput winnerMetric(AbTestMetric winnerMetric) {
         this.winnerMetric = winnerMetric;
         return this;
+    }
+
+    public Integer getTestPercent() {
+        return testPercent;
+    }
+
+    public Integer getEvalAfterMinutes() {
+        return evalAfterMinutes;
+    }
+
+    public AbTestMetric getWinnerMetric() {
+        return winnerMetric;
     }
 }

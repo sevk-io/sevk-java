@@ -1,7 +1,19 @@
 package io.sevk.types;
 
 public class WebhookEvent {
-    public WebhookEventType name;
-    public String description;
-    public WebhookEventCategory category;
+    private WebhookEventType name;
+    private WebhookEventCategory category;
+    private String description;
+
+    public WebhookEventType getName() {
+        return name;
+    }
+
+    public WebhookEventCategory getCategory() {
+        return category;
+    }
+
+    public String getDescription() {
+        return description;
+    }
 }

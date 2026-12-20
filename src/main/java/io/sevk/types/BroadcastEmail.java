@@ -1,17 +1,61 @@
 package io.sevk.types;
 
-import java.util.Date;
+import java.time.Instant;
 
 public class BroadcastEmail {
-    public String id;
-    public String messageId;
-    public String to;
-    public String subject;
-    public EmailStatus status;
-    public EmailType type;
-    public Date openedAt;
-    public Date clickedAt;
-    public Date unsubscribedAt;
-    public Date createdAt;
-    public BroadcastEmailContact contact;
+    private String id;
+    private String messageId;
+    private String to;
+    private String subject;
+    private BroadcastEmailStatus status;
+    private EmailType type;
+    private Instant openedAt;
+    private Instant clickedAt;
+    private Instant unsubscribedAt;
+    private Instant createdAt;
+    private BroadcastEmailContact contact;
+
+    public String getId() {
+        return id;
+    }
+
+    public String getMessageId() {
+        return messageId;
+    }
+
+    public String getTo() {
+        return to;
+    }
+
+    public String getSubject() {
+        return subject;
+    }
+
+    public BroadcastEmailStatus getStatus() {
+        return status;
+    }
+
+    public EmailType getType() {
+        return type;
+    }
+
+    public Instant getOpenedAt() {
+        return openedAt;
+    }
+
+    public Instant getClickedAt() {
+        return clickedAt;
+    }
+
+    public Instant getUnsubscribedAt() {
+        return unsubscribedAt;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public BroadcastEmailContact getContact() {
+        return contact;
+    }
 }

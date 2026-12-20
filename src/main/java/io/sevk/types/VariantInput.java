@@ -1,10 +1,17 @@
 package io.sevk.types;
 
 public class VariantInput {
-    public String label;
-    public String subject;
-    public String body;
-    public String fromName;
+    private String label;
+    private String subject;
+    private String body;
+    private String senderName;
+
+    public VariantInput() {
+    }
+
+    public VariantInput(String label) {
+        this.label = label;
+    }
 
     public VariantInput label(String label) {
         this.label = label;
@@ -21,8 +28,24 @@ public class VariantInput {
         return this;
     }
 
-    public VariantInput fromName(String fromName) {
-        this.fromName = fromName;
+    public VariantInput senderName(String senderName) {
+        this.senderName = senderName;
         return this;
+    }
+
+    public String getLabel() {
+        return label;
+    }
+
+    public String getSubject() {
+        return subject;
+    }
+
+    public String getBody() {
+        return body;
+    }
+
+    public String getSenderName() {
+        return senderName;
     }
 }

@@ -23,14 +23,14 @@ Requires Java 11 or later.
 <dependency>
     <groupId>io.sevk</groupId>
     <artifactId>sevk-java</artifactId>
-    <version>1.1.0</version>
+    <version>1.2.0</version>
 </dependency>
 ```
 
 ### Gradle
 
 ```groovy
-implementation 'io.sevk:sevk-java:1.1.0'
+implementation 'io.sevk:sevk-java:1.2.0'
 ```
 
 ## Send Email

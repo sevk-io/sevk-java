@@ -3,35 +3,29 @@ package io.sevk.markup;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Renders sevk markup to email-compatible HTML.
- */
 public class Renderer {
     private static final String DOCTYPE = "<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Transitional//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\">";
     private static final String DEFAULT_FONT_FAMILY = "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
-    /**
-     * Render sevk markup to HTML.
-     */
+    /** Renders sevk markup to email HTML. */
     public static String render(String markup) {
         return render(markup, null);
     }
 
-    /**
-     * Render sevk markup to HTML with optional head settings.
-     */
+    /** Renders sevk markup to email HTML. */
     public static String render(String markup, EmailHeadSettings headSettings) {
         if (markup == null) {
             markup = "";
         }
 
-        ParsedEmailContent parsed = parseEmailHTML(markup);
+        ParsedEmailContent parsed = parseEmailHtml(markup);
         EmailHeadSettings settings = headSettings != null ? headSettings : parsed.headSettings;
         String contentToProcess = parsed.body;
 
-        String normalized = EmailDocumentParser.normalizeMarkup(contentToProcess);
+        List<HeldCodeBlock> held = new ArrayList<>();
+        String normalized = EmailDocumentParser.normalizeMarkup(TagScanner.holdCodeBlocks(contentToProcess, held));
         List<String> gapStylesList = new ArrayList<>();
-        String processed = MarkupProcessor.processMarkup(normalized, gapStylesList);
+        String processed = MarkupProcessor.processMarkup(normalized, held, gapStylesList);
 
         String gapStyles = "";
         if (!gapStylesList.isEmpty()) {
@@ -107,25 +101,17 @@ public class Renderer {
             "</html>";
     }
 
-    /**
-     * Parse email markup into its body and head settings.
-     */
-    public static ParsedEmailContent parseEmailHTML(String content) {
-        return EmailDocumentParser.parseEmailHTML(content);
+    /** Splits markup into its body and head settings. */
+    public static ParsedEmailContent parseEmailHtml(String content) {
+        return EmailDocumentParser.parseEmailHtml(content);
     }
 
-    /**
-     * Font configuration
-     */
     public static class FontConfig {
         public String id = "";
         public String name = "";
         public String url = "";
     }
 
-    /**
-     * Head settings for email generation
-     */
     public static class EmailHeadSettings {
         public String title = "";
         public String previewText = "";
@@ -135,9 +121,6 @@ public class Renderer {
         public String dir = "";
     }
 
-    /**
-     * Parsed email content
-     */
     public static class ParsedEmailContent {
         public String body = "";
         public EmailHeadSettings headSettings = new EmailHeadSettings();

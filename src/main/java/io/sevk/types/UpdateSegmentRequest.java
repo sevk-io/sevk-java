@@ -2,35 +2,40 @@ package io.sevk.types;
 
 import java.util.List;
 
-public class UpdateSegmentRequest {
-    public String name;
-    public List<SegmentRule> rules;
-    public LogicalOperator operator;
-    public List<String> limitToTopics;
-    public List<SegmentGroup> groups;
+public class UpdateSegmentRequest extends SegmentFields<UpdateSegmentRequest> {
+    private String name;
+    private Boolean triggerWorkflows;
 
     public UpdateSegmentRequest name(String name) {
         this.name = name;
         return this;
     }
 
+    @Override
     public UpdateSegmentRequest rules(List<SegmentRule> rules) {
-        this.rules = rules;
-        return this;
+        return super.rules(rules);
     }
 
+    @Override
     public UpdateSegmentRequest operator(LogicalOperator operator) {
-        this.operator = operator;
+        return super.operator(operator);
+    }
+
+    public UpdateSegmentRequest triggerWorkflows(Boolean triggerWorkflows) {
+        this.triggerWorkflows = triggerWorkflows;
         return this;
     }
 
-    public UpdateSegmentRequest limitToTopics(List<String> limitToTopics) {
-        this.limitToTopics = limitToTopics;
-        return this;
+    public String getName() {
+        return name;
     }
 
-    public UpdateSegmentRequest groups(List<SegmentGroup> groups) {
-        this.groups = groups;
+    public Boolean getTriggerWorkflows() {
+        return triggerWorkflows;
+    }
+
+    @Override
+    protected UpdateSegmentRequest self() {
         return this;
     }
 }

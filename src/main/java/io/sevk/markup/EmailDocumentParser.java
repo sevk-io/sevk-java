@@ -3,27 +3,29 @@ package io.sevk.markup;
 import io.sevk.markup.Renderer.EmailHeadSettings;
 import io.sevk.markup.Renderer.FontConfig;
 import io.sevk.markup.Renderer.ParsedEmailContent;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 final class EmailDocumentParser {
-    private static final Pattern SEVK_DOCUMENT = Pattern.compile("<(?:email|mail)[\\s>]", Pattern.CASE_INSENSITIVE);
+    private static final Pattern SEVK_DOCUMENT = Pattern.compile("<(?:email|mail)(?=[ \\t\\n\\r\\f/>])", Pattern.CASE_INSENSITIVE);
     private static final Pattern NAME = Pattern.compile("name=[\"']([^\"']*)[\"']", Pattern.CASE_INSENSITIVE);
     private static final Pattern URL = Pattern.compile("url=[\"']([^\"']*)[\"']", Pattern.CASE_INSENSITIVE);
     private static final Pattern HREF = Pattern.compile("href=[\"']([^\"']*)[\"']", Pattern.CASE_INSENSITIVE);
     private static final Pattern FAMILY = Pattern.compile("family=([^:&]+)");
-    private static final Pattern LANG = Pattern.compile("lang=[\"']([^\"']*)[\"']", Pattern.CASE_INSENSITIVE);
-    private static final Pattern DIR = Pattern.compile("dir=[\"']([^\"']*)[\"']", Pattern.CASE_INSENSITIVE);
+    private static final Pattern LANG = Pattern.compile("(^|[ \\t\\n\\r\\f])lang=[\"']([^\"']*)[\"']", Pattern.CASE_INSENSITIVE);
+    private static final Pattern DIR = Pattern.compile("(^|[ \\t\\n\\r\\f])dir=[\"']([^\"']*)[\"']", Pattern.CASE_INSENSITIVE);
 
     private EmailDocumentParser() {
     }
 
     static String normalizeMarkup(String content) {
-        String result = content.replaceAll("(?i)<link(\\s+(?:[\\w-]+=(?:\"[^\"]*\"|'[^']*')\\s+)*)href=", "<sevk-link$1href=");
+        String result = content.replaceAll("(?i)<link([ \\t\\n\\r\\f]+(?:[\\w-]+=(?:\"[^\"]*\"|'[^']*')\\s+)*)href=", "<sevk-link$1href=");
         result = result.replaceAll("(?i)</link>", "</sevk-link>");
 
         if (!result.contains("<sevk-email") && !result.contains("<email") && !result.contains("<mail")) {
@@ -47,16 +49,30 @@ final class EmailDocumentParser {
         return sb.toString().stripTrailing();
     }
 
-    static ParsedEmailContent parseEmailHTML(String content) {
-        if (SEVK_DOCUMENT.matcher(content).find()) {
-            return parseSevkMarkup(content);
+    static ParsedEmailContent parseEmailHtml(String content) {
+        List<HeldCodeBlock> held = new ArrayList<>();
+        String text = TagScanner.holdCodeBlocks(content, held);
+        ParsedEmailContent parsed = SEVK_DOCUMENT.matcher(text).find() ? parseSevkMarkup(text) : parseHtmlDocument(text);
+        EmailHeadSettings headSettings = parsed.headSettings;
+
+        parsed.body = TagScanner.writtenCodeBlocks(parsed.body, held);
+        headSettings.title = TagScanner.writtenCodeBlocks(headSettings.title, held);
+        headSettings.previewText = TagScanner.writtenCodeBlocks(headSettings.previewText, held);
+        headSettings.styles = TagScanner.writtenCodeBlocks(headSettings.styles, held);
+        headSettings.lang = TagScanner.writtenCodeBlocks(headSettings.lang, held);
+        headSettings.dir = TagScanner.writtenCodeBlocks(headSettings.dir, held);
+
+        for (FontConfig font : headSettings.fonts) {
+            font.name = TagScanner.writtenCodeBlocks(font.name, held);
+            font.url = TagScanner.writtenCodeBlocks(font.url, held);
         }
 
-        return parseHtmlDocument(content);
+        return parsed;
     }
 
     private static ParsedEmailContent parseHtmlDocument(String content) {
         EmailHeadSettings headSettings = new EmailHeadSettings();
+        readRootLanguage(TagScanner.getTagAttributes(content, "html"), headSettings);
         headSettings.title = trimmed(TagScanner.getFirstTagContent(content, "title"));
         headSettings.styles = String.join("\n", TagScanner.getAllTagContents(content, "style"));
 
@@ -82,13 +98,28 @@ final class EmailDocumentParser {
         String[] preview = TagScanner.findHiddenPreviewDiv(content);
         if (preview != null) {
             headSettings.previewText = preview[0].trim();
-            body = body.replace(preview[1], "");
+            body = body.replaceFirst(Pattern.quote(preview[1]), "");
         }
 
         ParsedEmailContent result = new ParsedEmailContent();
         result.body = body.trim();
         result.headSettings = headSettings;
         return result;
+    }
+
+    private static void readRootLanguage(List<String> rootAttributes, EmailHeadSettings headSettings) {
+        if (rootAttributes.isEmpty()) {
+            return;
+        }
+
+        Matcher langMatcher = LANG.matcher(rootAttributes.get(0));
+        if (langMatcher.find()) {
+            headSettings.lang = langMatcher.group(2);
+        }
+        Matcher dirMatcher = DIR.matcher(rootAttributes.get(0));
+        if (dirMatcher.find()) {
+            headSettings.dir = dirMatcher.group(2);
+        }
     }
 
     private static ParsedEmailContent parseSevkMarkup(String content) {
@@ -98,20 +129,14 @@ final class EmailDocumentParser {
         if (rootAttributes.isEmpty()) {
             rootAttributes = TagScanner.getTagAttributes(content, "mail");
         }
-        if (!rootAttributes.isEmpty()) {
-            Matcher langMatcher = LANG.matcher(rootAttributes.get(0));
-            if (langMatcher.find()) {
-                headSettings.lang = langMatcher.group(1);
-            }
-            Matcher dirMatcher = DIR.matcher(rootAttributes.get(0));
-            if (dirMatcher.find()) {
-                headSettings.dir = dirMatcher.group(1);
-            }
-        }
+        readRootLanguage(rootAttributes, headSettings);
 
         headSettings.title = trimmed(TagScanner.getFirstTagContent(content, "title"));
         headSettings.previewText = trimmed(TagScanner.getFirstTagContent(content, "preview"));
-        headSettings.styles = trimmed(TagScanner.getFirstTagContent(content, "style"));
+        headSettings.styles = TagScanner.getAllTagContents(content, "style").stream()
+            .map(String::trim)
+            .filter(style -> !style.isEmpty())
+            .collect(Collectors.joining("\n"));
 
         Set<String> seenUrls = new HashSet<>();
         for (String attributes : TagScanner.getTagAttributes(content, "font")) {

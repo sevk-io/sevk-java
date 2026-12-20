@@ -4,27 +4,25 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import io.sevk.SevkClient;
-import io.sevk.types.BulkUpdateContactEntry;
-import io.sevk.types.BulkUpdateContactRequest;
-import io.sevk.types.BulkUpdateResponse;
+import io.sevk.types.ActivityListResponse;
 import io.sevk.types.Contact;
-import io.sevk.types.ContactActivityListResponse;
+import io.sevk.types.ContactBatchResponse;
 import io.sevk.types.ContactListResponse;
+import io.sevk.types.ContactUpdateFields;
+import io.sevk.types.CreateContactBatchRequest;
 import io.sevk.types.CreateContactRequest;
 import io.sevk.types.DeleteResponse;
-import io.sevk.types.ImportContactsRequest;
-import io.sevk.types.ImportContactsResponse;
+import io.sevk.types.EventListResponse;
+import io.sevk.types.ListContactActivityParams;
+import io.sevk.types.ListContactEventsParams;
 import io.sevk.types.ListContactsParams;
-import io.sevk.types.ListParams;
-import io.sevk.types.PaginationParams;
+import io.sevk.types.UpdateContactBatchEntry;
+import io.sevk.types.UpdateContactBatchRequest;
 import io.sevk.types.UpdateContactRequest;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Contacts resource for managing contacts.
- */
 public class Contacts {
     private final SevkClient client;
 
@@ -32,160 +30,133 @@ public class Contacts {
         this.client = client;
     }
 
-    /**
-     * Lists contacts using default pagination.
-     */
+    /** Lists contacts. */
     public ContactListResponse list() {
         return list(null);
     }
 
-    /**
-     * Lists contacts with optional pagination, search, and filters.
-     */
-    public ContactListResponse list(ListParams params) {
+    /** Lists contacts. */
+    public ContactListResponse list(ListContactsParams params) {
         Map<String, String> queryParams = new HashMap<>();
 
         if (params != null) {
-            if (params.page != null) {
-                queryParams.put("page", params.page.toString());
+            PaginationQuery.addTo(queryParams, params);
+            if (params.getExternalId() != null) {
+                queryParams.put("externalId", params.getExternalId());
             }
-            if (params.limit != null) {
-                queryParams.put("limit", params.limit.toString());
-            }
-            if (params.search != null) {
-                queryParams.put("search", params.search);
-            }
-            if (params.after != null) {
-                queryParams.put("after", params.after);
-            }
-            if (params.before != null) {
-                queryParams.put("before", params.before);
-            }
-
-            if (params instanceof ListContactsParams) {
-                ListContactsParams cp = (ListContactsParams) params;
-
-                if (cp.excludeAudience != null) {
-                    queryParams.put("excludeAudience", cp.excludeAudience);
-                }
-                if (cp.subscribed != null) {
-                    queryParams.put("subscribed", cp.subscribed.toString());
-                }
+            if (params.getExcludeAudienceId() != null) {
+                queryParams.put("excludeAudienceId", params.getExcludeAudienceId());
             }
         }
 
         return client.get("/contacts", queryParams, ContactListResponse.class);
     }
 
-    /**
-     * Retrieves a contact by ID.
-     */
+    /** Gets a contact. */
     public Contact get(String id) {
-        return client.get("/contacts/" + id, Contact.class);
+        return client.get(SevkClient.path("contacts", id), Contact.class);
     }
 
-    /**
-     * Creates a subscribed contact with no custom metadata.
-     */
+    /** Creates a contact. */
     public Contact create(String email) {
-        return create(email, null);
+        return create(new CreateContactRequest(email));
     }
 
-    /**
-     * Creates a contact and optionally attaches custom metadata.
-     */
-    public Contact create(String email, CreateContactRequest request) {
-        CreateContactRequest wire = new CreateContactRequest().email(email);
-
-        if (request != null) {
-            wire.subscribed = request.subscribed;
-            wire.data = request.data;
-        }
-
-        return client.post("/contacts", wire, Contact.class);
+    /** Creates a contact. */
+    public Contact create(CreateContactRequest request) {
+        return client.post("/contacts", request, Contact.class);
     }
 
-    /**
-     * Updates a contact while preserving omitted fields.
-     */
+    /** Updates a contact. */
     public Contact update(String id, UpdateContactRequest request) {
         if (request == null) {
-            return client.put("/contacts/" + id, null, Contact.class);
+            return client.put(SevkClient.path("contacts", id), null, Contact.class);
         }
 
         JsonObject body = client.serializeObject(request);
+        restoreClearedFields(body, request);
 
-        if (request.isDataSet() && request.data == null) {
-            body.add("data", JsonNull.INSTANCE);
-        }
-
-        return client.put("/contacts/" + id, body, Contact.class);
+        return client.put(SevkClient.path("contacts", id), body, Contact.class);
     }
 
-    /**
-     * Deletes a contact and removes its audience and topic memberships.
-     */
+    /** Deletes a contact. */
     public DeleteResponse delete(String id) {
-        return client.delete("/contacts/" + id, DeleteResponse.class);
+        return client.delete(SevkClient.path("contacts", id), DeleteResponse.class);
     }
 
-    /**
-     * Updates contacts by email and reports entries that were not found.
-     */
-    public BulkUpdateResponse bulkUpdate(List<BulkUpdateContactEntry> updates) {
-        BulkUpdateContactRequest request = new BulkUpdateContactRequest().contacts(updates);
+    /** Creates many contacts in one request. */
+    public ContactBatchResponse createBatch(CreateContactBatchRequest request) {
+        return client.post("/contacts/batch", request, ContactBatchResponse.class);
+    }
+
+    /** Updates many contacts in one request, matched by email. */
+    public ContactBatchResponse updateBatch(List<UpdateContactBatchEntry> contacts) {
+        return updateBatch(new UpdateContactBatchRequest(contacts));
+    }
+
+    /** Updates many contacts in one request, matched by email. */
+    public ContactBatchResponse updateBatch(List<UpdateContactBatchEntry> contacts, boolean triggerWorkflows) {
+        return updateBatch(new UpdateContactBatchRequest(contacts).triggerWorkflows(triggerWorkflows));
+    }
+
+    /** Updates many contacts in one request, matched by email. */
+    public ContactBatchResponse updateBatch(UpdateContactBatchRequest request) {
         JsonObject body = client.serializeObject(request);
+        List<UpdateContactBatchEntry> updates = request.getContacts();
 
         if (updates != null && body.has("contacts") && body.get("contacts").isJsonArray()) {
             JsonArray contacts = body.getAsJsonArray("contacts");
 
             for (int i = 0; i < updates.size() && i < contacts.size(); i++) {
-                BulkUpdateContactEntry entry = updates.get(i);
+                UpdateContactBatchEntry entry = updates.get(i);
 
-                if (entry != null && entry.isDataSet() && entry.data == null && contacts.get(i).isJsonObject()) {
-                    contacts.get(i).getAsJsonObject().add("data", JsonNull.INSTANCE);
+                if (entry != null && contacts.get(i).isJsonObject()) {
+                    restoreClearedFields(contacts.get(i).getAsJsonObject(), entry);
                 }
             }
         }
 
-        return client.put("/contacts/bulk-update", body, BulkUpdateResponse.class);
+        return client.put("/contacts/batch", body, ContactBatchResponse.class);
     }
 
-    /**
-     * Imports contacts and optionally attaches them to a group.
-     */
-    public ImportContactsResponse bulkImport(ImportContactsRequest request) {
-        return client.post("/contacts/import", request, ImportContactsResponse.class);
-    }
-
-    /**
-     * Lists delivery and engagement activity for a contact.
-     */
-    public ContactActivityListResponse activity(String id) {
+    /** Lists the activity of a contact. */
+    public ActivityListResponse activity(String id) {
         return activity(id, null);
     }
 
-    /**
-     * Lists delivery and engagement activity with pagination.
-     */
-    public ContactActivityListResponse activity(String id, PaginationParams params) {
+    /** Lists the activity of a contact. */
+    public ActivityListResponse activity(String id, ListContactActivityParams params) {
         Map<String, String> queryParams = new HashMap<>();
 
         if (params != null) {
-            if (params.page != null) {
-                queryParams.put("page", params.page.toString());
+            PaginationQuery.addTo(queryParams, params);
+            if (params.getFrom() != null) {
+                queryParams.put("from", params.getFrom());
             }
-            if (params.limit != null) {
-                queryParams.put("limit", params.limit.toString());
-            }
-            if (params.after != null) {
-                queryParams.put("after", params.after);
-            }
-            if (params.before != null) {
-                queryParams.put("before", params.before);
+            if (params.getTo() != null) {
+                queryParams.put("to", params.getTo());
             }
         }
 
-        return client.get("/contacts/" + id + "/activity", queryParams, ContactActivityListResponse.class);
+        return client.get(SevkClient.path("contacts", id, "activity"), queryParams, ActivityListResponse.class);
+    }
+
+    /** Lists the events of a contact. */
+    public EventListResponse events(String id) {
+        return events(id, null);
+    }
+
+    /** Lists the events of a contact. */
+    public EventListResponse events(String id, ListContactEventsParams params) {
+        return client.get(SevkClient.path("contacts", id, "events"), EventFilterQuery.from(params), EventListResponse.class);
+    }
+
+    private static void restoreClearedFields(JsonObject body, ContactUpdateFields<?> fields) {
+        if (fields.isExternalIdSet() && fields.getExternalId() == null) {
+            body.add("externalId", JsonNull.INSTANCE);
+        }
+        if (fields.isDataSet() && fields.getData() == null) {
+            body.add("data", JsonNull.INSTANCE);
+        }
     }
 }

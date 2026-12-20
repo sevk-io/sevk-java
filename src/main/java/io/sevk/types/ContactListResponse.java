@@ -1,13 +1,4 @@
 package io.sevk.types;
 
-import java.util.List;
-
-public class ContactListResponse {
-    public List<Contact> items;
-    public Integer total;
-    public Integer page;
-    public Integer totalPages;
-    public Boolean hasMore;
-    public String nextCursor;
-    public String prevCursor;
+public class ContactListResponse extends ListResponse<Contact> {
 }

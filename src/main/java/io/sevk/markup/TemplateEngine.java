@@ -1,7 +1,15 @@
 package io.sevk.markup;
 
+import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.ToNumberPolicy;
+import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonToken;
+import com.google.gson.stream.MalformedJsonException;
+import java.io.IOException;
+import java.io.StringReader;
+import java.math.BigInteger;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -16,13 +24,17 @@ final class TemplateEngine {
     private static final int MAX_EACH_OUTPUT = 2_000_000;
     private static final long MAX_TEMPLATE_WORK = 20_000_000L;
     private static final String OUTPUT_EXCEEDED = "Email block exceeds the maximum template output size";
-    private static final Pattern IF_PATTERN = Pattern.compile("\\{%#if\\s+([^%]+)%\\}((?:(?!\\{%#if\\s)[\\s\\S])*?)\\{%/if%\\}");
+    private static final String DIRECTIVE_TEXT = "(?!%\\})([^%{]*+(?:(?:%(?!\\})|\\{(?!%(?!\\})))[^%{]*+)*+)%\\}";
+    private static final Pattern IF_PATTERN = Pattern.compile("\\{%#if\\s" + DIRECTIVE_TEXT + "((?:(?!\\{%#if\\s)[\\s\\S])*?)\\{%/if%\\}");
     private static final Pattern EACH_OPEN_PATTERN = Pattern.compile("\\{%#each\\s+(\\w+)(?:\\s+as\\s+(\\w+))?%\\}");
-    private static final Pattern FALLBACK_PATTERN = Pattern.compile("\\{%(\\w+)\\s*\\?\\?([^%]+)%\\}");
+    private static final Pattern FALLBACK_PATTERN = Pattern.compile("\\{%(\\w+)\\s*\\?\\?" + DIRECTIVE_TEXT);
     private static final Pattern VALUE_PATTERN = Pattern.compile("\\{%(\\w+)%\\}");
     private static final Pattern EQUALS_PATTERN = Pattern.compile("^(\\w+)\\s*==\\s*\"([^\"]*)\"$");
     private static final Pattern NOT_EQUALS_PATTERN = Pattern.compile("^(\\w+)\\s*!=\\s*\"([^\"]*)\"$");
     private static final Pattern ENTITY_PATTERN = Pattern.compile("&(?:amp|quot|apos|lt|gt|#39|#x27|#34|#x22);", Pattern.CASE_INSENSITIVE);
+    private static final Pattern INTEGER_TEXT = Pattern.compile("-?[0-9]+");
+    private static final BigInteger LARGEST_SAFE_INTEGER = BigInteger.valueOf(9007199254740991L);
+    private static final Gson CONFIG_GSON = new GsonBuilder().setObjectToNumberStrategy(ToNumberPolicy.LAZILY_PARSED_NUMBER).create();
     private static final Map<String, String> ENTITIES = Map.of(
         "&amp;", "&", "&quot;", "\"", "&#34;", "\"", "&#x22;", "\"",
         "&apos;", "'", "&#39;", "'", "&#x27;", "'", "&lt;", "<", "&gt;", ">");
@@ -82,7 +94,9 @@ final class TemplateEngine {
             return "";
         }
         if (value instanceof Number) {
-            return JsNumber.format(((Number) value).doubleValue());
+            String exact = exactInteger((Number) value);
+
+            return exact != null ? exact : JsNumber.format(((Number) value).doubleValue());
         }
         if (value instanceof Map) {
             return "[object Object]";
@@ -96,11 +110,36 @@ final class TemplateEngine {
         return value.toString();
     }
 
+    private static List<String> splitOutsideQuotes(String expr, String operator) {
+        List<String> parts = new ArrayList<>();
+        boolean quoted = false;
+        int start = 0;
+        int index = 0;
+
+        while (index < expr.length()) {
+            if (expr.charAt(index) == '"') {
+                quoted = !quoted;
+            } else if (!quoted && expr.startsWith(operator, index)) {
+                parts.add(expr.substring(start, index));
+                index += operator.length();
+                start = index;
+                continue;
+            }
+
+            index++;
+        }
+
+        parts.add(expr.substring(start));
+
+        return parts;
+    }
+
     private static boolean evaluateCondition(String expr, Map<String, Object> config) {
         String trimmed = expr.trim();
+        List<String> alternatives = splitOutsideQuotes(trimmed, "||");
 
-        if (trimmed.contains("||")) {
-            for (String part : trimmed.split("\\|\\|")) {
+        if (alternatives.size() > 1) {
+            for (String part : alternatives) {
                 if (evaluateCondition(part, config)) {
                     return true;
                 }
@@ -109,8 +148,10 @@ final class TemplateEngine {
             return false;
         }
 
-        if (trimmed.contains("&&")) {
-            for (String part : trimmed.split("&&")) {
+        List<String> terms = splitOutsideQuotes(trimmed, "&&");
+
+        if (terms.size() > 1) {
+            for (String part : terms) {
                 if (!evaluateCondition(part, config)) {
                     return false;
                 }
@@ -257,6 +298,11 @@ final class TemplateEngine {
         return null;
     }
 
+    static String decodeHtmlEntities(String value) {
+        return ENTITY_PATTERN.matcher(value)
+            .replaceAll(match -> Matcher.quoteReplacement(ENTITIES.get(match.group().toLowerCase(Locale.ROOT))));
+    }
+
     @SuppressWarnings("unchecked")
     static String processBlockTag(Map<String, String> attrs, String inner) {
         String template = (inner != null && !inner.trim().isEmpty()) ? inner.trim() : attrs.getOrDefault("template", "");
@@ -265,23 +311,43 @@ final class TemplateEngine {
             return "";
         }
 
-        String configStr = ENTITY_PATTERN.matcher(attrs.getOrDefault("config", "{}"))
-            .replaceAll(match -> Matcher.quoteReplacement(ENTITIES.get(match.group().toLowerCase(Locale.ROOT))));
-        Map<String, Object> config;
+        String configStr = decodeHtmlEntities(attrs.getOrDefault("config", "{}"));
+        Object parsed;
 
         try {
-            config = new GsonBuilder().setObjectToNumberStrategy(ToNumberPolicy.LONG_OR_DOUBLE).create().fromJson(configStr, Map.class);
-        } catch (RuntimeException e) {
+            parsed = parseConfig(configStr);
+        } catch (IOException | RuntimeException e) {
             try {
-                config = new GsonBuilder().setObjectToNumberStrategy(ToNumberPolicy.LONG_OR_DOUBLE).create().fromJson(configStr.replace("'", "\""), Map.class);
-            } catch (RuntimeException ignored) {
-                config = new HashMap<>();
+                parsed = parseConfig(configStr.replace("'", "\""));
+            } catch (IOException | RuntimeException ignored) {
+                parsed = null;
             }
         }
-        if (config == null) {
-            config = new HashMap<>();
-        }
+
+        Map<String, Object> config = parsed instanceof Map ? (Map<String, Object>) parsed : new HashMap<>();
 
         return renderTemplate(template, config);
+    }
+
+    private static Object parseConfig(String source) throws IOException {
+        JsonReader reader = new JsonReader(new StringReader(source));
+        Object value = CONFIG_GSON.getAdapter(Object.class).read(reader);
+
+        if (reader.peek() != JsonToken.END_DOCUMENT) {
+            throw new MalformedJsonException("Unexpected data after the block config");
+        }
+
+        return value;
+    }
+
+    private static String exactInteger(Number value) {
+        String source = value.toString();
+        if (!INTEGER_TEXT.matcher(source).matches()) {
+            return null;
+        }
+
+        BigInteger integer = new BigInteger(source);
+
+        return integer.abs().compareTo(LARGEST_SAFE_INTEGER) > 0 ? integer.toString() : null;
     }
 }

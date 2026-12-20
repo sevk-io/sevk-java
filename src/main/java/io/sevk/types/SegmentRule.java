@@ -1,11 +1,20 @@
 package io.sevk.types;
 
 public class SegmentRule {
-    public String field;
-    public SegmentRuleOperator operator;
-    public Object value;
-    public String groupId;
-    public LogicalOperator groupOperator;
+    private String field;
+    private SegmentRuleOperator operator;
+    private Object value;
+    private String groupId;
+    private LogicalOperator groupOperator;
+
+    public SegmentRule() {
+    }
+
+    public SegmentRule(String field, SegmentRuleOperator operator, Object value) {
+        this.field = field;
+        this.operator = operator;
+        this.value = value;
+    }
 
     public SegmentRule field(String field) {
         this.field = field;
@@ -30,5 +39,25 @@ public class SegmentRule {
     public SegmentRule groupOperator(LogicalOperator groupOperator) {
         this.groupOperator = groupOperator;
         return this;
+    }
+
+    public String getField() {
+        return field;
+    }
+
+    public SegmentRuleOperator getOperator() {
+        return operator;
+    }
+
+    public Object getValue() {
+        return value;
+    }
+
+    public String getGroupId() {
+        return groupId;
+    }
+
+    public LogicalOperator getGroupOperator() {
+        return groupOperator;
     }
 }

@@ -1,8 +1,19 @@
 package io.sevk.types;
 
 public class SubscribeResponse {
-    public SubscribeResponseContact contact;
-    public SubscribeResponseAudience audience;
-    public Boolean alreadySubscribed;
-    public String message;
+    private boolean changed;
+    private ContactSummary contact;
+    private SubscribeResponseAudience audience;
+
+    public boolean isChanged() {
+        return changed;
+    }
+
+    public ContactSummary getContact() {
+        return contact;
+    }
+
+    public SubscribeResponseAudience getAudience() {
+        return audience;
+    }
 }

@@ -2,9 +2,20 @@ package io.sevk.types;
 
 import java.util.List;
 
-/** domain metadata with dns material gated by domain:dns-read. */
 public class DomainRead extends DomainSummary {
-    public String verificationToken;
-    public List<String> dkimTokens;
-    public List<DnsRecord> dnsRecords;
+    private String verificationToken;
+    private List<String> dkimTokens;
+    private List<DnsRecord> dnsRecords;
+
+    public String getVerificationToken() {
+        return verificationToken;
+    }
+
+    public List<String> getDkimTokens() {
+        return dkimTokens;
+    }
+
+    public List<DnsRecord> getDnsRecords() {
+        return dnsRecords;
+    }
 }

@@ -19,13 +19,11 @@ class SendTest {
 
         String baseUrl = System.getenv("SEVK_BASE_URL");
         Sevk client = baseUrl == null ? new Sevk(apiKey) : new Sevk(apiKey, new SevkOptions().baseUrl(baseUrl));
-        SendEmailResponse response = client.emails().send(new SendEmailRequest()
-                .from(from)
-                .to(to)
-                .subject("Sevk SDK send test")
-                .markup("<section><paragraph>Hello from the Sevk Java SDK</paragraph></section>"));
+        SendEmailResponse response = client.emails().send(new SendEmailRequest(from, to, "sevk SDK send test")
+                .markup("<section><paragraph>Hello from the sevk Java SDK</paragraph></section>"));
 
-        assertNotNull(response.getId());
-        assertFalse(response.getId().isEmpty());
+        assertNotNull(response.getIds());
+        assertFalse(response.getIds().isEmpty());
+        assertFalse(response.getIds().get(0).isEmpty());
     }
 }

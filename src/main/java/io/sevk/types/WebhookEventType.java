@@ -29,6 +29,16 @@ public enum WebhookEventType {
     BROADCAST_STARTED("broadcast.started"),
     @SerializedName("broadcast.finished")
     BROADCAST_FINISHED("broadcast.finished"),
+    @SerializedName("workflow.execution.started")
+    WORKFLOW_EXECUTION_STARTED("workflow.execution.started"),
+    @SerializedName("workflow.execution.completed")
+    WORKFLOW_EXECUTION_COMPLETED("workflow.execution.completed"),
+    @SerializedName("workflow.execution.exited")
+    WORKFLOW_EXECUTION_EXITED("workflow.execution.exited"),
+    @SerializedName("workflow.execution.failed")
+    WORKFLOW_EXECUTION_FAILED("workflow.execution.failed"),
+    @SerializedName("workflow.execution.cancelled")
+    WORKFLOW_EXECUTION_CANCELLED("workflow.execution.cancelled"),
     @SerializedName("email.received")
     EMAIL_RECEIVED("email.received");
 

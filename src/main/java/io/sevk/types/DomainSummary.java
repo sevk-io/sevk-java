@@ -1,22 +1,81 @@
 package io.sevk.types;
 
-import java.util.Date;
+import java.time.Instant;
 
-/** non-dns domain metadata returned by list operations. */
 public class DomainSummary {
-    public String id;
-    public String domain;
-    public String email;
-    public String senderName;
-    public String region;
-    public Boolean verified;
-    public Boolean clickTracking;
-    public Boolean openTracking;
-    public TlsPolicy tlsPolicy;
-    public Boolean inboundEnabled;
-    public Boolean inboundVerified;
-    public String inboundPrefix;
-    public Date createdAt;
-    public Date updatedAt;
-    public String projectId;
+    private String id;
+    private String domain;
+    private String email;
+    private String senderName;
+    private String region;
+    private boolean verified;
+    private boolean clickTracking;
+    private boolean openTracking;
+    private TlsPolicy tlsPolicy;
+    private boolean inboundEnabled;
+    private boolean inboundVerified;
+    private String inboundPrefix;
+    private Instant createdAt;
+    private Instant updatedAt;
+    private String projectId;
+
+    public String getId() {
+        return id;
+    }
+
+    public String getDomain() {
+        return domain;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public String getSenderName() {
+        return senderName;
+    }
+
+    public String getRegion() {
+        return region;
+    }
+
+    public boolean getVerified() {
+        return verified;
+    }
+
+    public boolean getClickTracking() {
+        return clickTracking;
+    }
+
+    public boolean getOpenTracking() {
+        return openTracking;
+    }
+
+    public TlsPolicy getTlsPolicy() {
+        return tlsPolicy;
+    }
+
+    public boolean getInboundEnabled() {
+        return inboundEnabled;
+    }
+
+    public boolean getInboundVerified() {
+        return inboundVerified;
+    }
+
+    public String getInboundPrefix() {
+        return inboundPrefix;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public String getProjectId() {
+        return projectId;
+    }
 }

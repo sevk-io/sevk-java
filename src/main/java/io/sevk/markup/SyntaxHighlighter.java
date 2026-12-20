@@ -3,7 +3,7 @@ package io.sevk.markup;
 import static io.sevk.markup.MarkupSupport.extractAllStyleAttributes;
 import static io.sevk.markup.MarkupSupport.styleToString;
 
-import com.codewaves.codehighlight.core.Highlighter;
+import io.sevk.internal.codehighlight.core.Highlighter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -52,7 +52,8 @@ final class SyntaxHighlighter {
     private SyntaxHighlighter() {
     }
 
-    static String processCodeBlock(Map<String, String> attrs, String code, RenderBudget budget) {
+    static String processCodeBlock(Map<String, String> attrs, String source, RenderBudget budget) {
+        String code = TemplateEngine.decodeHtmlEntities(source);
         String requested = attrs.getOrDefault("language", "");
         requested = (requested.isEmpty() ? "javascript" : requested).toLowerCase(Locale.ROOT);
         String language = ALIASES.getOrDefault(requested, requested);
@@ -61,12 +62,12 @@ final class SyntaxHighlighter {
         Map<String, String> customStyle = extractAllStyleAttributes(attrs);
 
         if (code.isEmpty()) {
-            return "<pre><code></code></pre>";
+            return "<pre" + MarkupProcessor.classAttribute(attrs) + "><code></code></pre>";
         }
 
         if (!LANGUAGES.contains(language) || !budget.admits(code.length())) {
-            return "<pre style=\"" + preStyle(themeName, false, customStyle) + "\"><code>"
-                + code.replace("<", "&lt;").replace(">", "&gt;") + "</code></pre>";
+            return "<pre style=\"" + preStyle(themeName, false, customStyle) + "\"" + MarkupProcessor.classAttribute(attrs) + "><code>"
+                + code.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;") + "</code></pre>";
         }
         budget.charge(code.length());
 
@@ -87,7 +88,7 @@ final class SyntaxHighlighter {
             html.append(lines.get(index)).append("</p>");
         }
 
-        return "<pre style=\"" + preStyle(themeName, true, customStyle) + "\"><code>" + html + "</code></pre>";
+        return "<pre style=\"" + preStyle(themeName, true, customStyle) + "\"" + MarkupProcessor.classAttribute(attrs) + "><code>" + html + "</code></pre>";
     }
 
     private static String preStyle(String themeName, boolean highlighted, Map<String, String> customStyle) {
@@ -121,49 +122,54 @@ final class SyntaxHighlighter {
         String html = tokenize(code, language);
         Matcher tags = SPAN_TAG.matcher(html);
         int cursor = 0;
+        int written = 0;
 
         while (true) {
             boolean found = tags.find();
             String text = html.substring(cursor, found ? tags.start() : html.length());
-            appendText(lines, open, text, inheritedStyle);
+            written = appendText(lines, open, written, text, inheritedStyle);
             if (!found) {
                 break;
             }
             cursor = tags.end();
             if (tags.group(1) == null) {
                 String tag = open.remove(open.size() - 1);
-                if (!tag.isEmpty()) {
-                    appendLast(lines, "</span>");
+                if (written > open.size()) {
+                    written--;
+                    if (!tag.isEmpty()) {
+                        appendLast(lines, "</span>");
+                    }
                 }
                 continue;
             }
-            String tag = tokenTag(themeName, tags.group(1), inherited);
-            open.add(tag);
-            appendLast(lines, tag);
+            open.add(tokenTag(themeName, tags.group(1), inherited));
         }
 
         return lines;
     }
 
-    private static void appendText(List<String> lines, List<String> open, String text, String inheritedStyle) {
+    private static int appendText(List<String> lines, List<String> open, int written, String text, String inheritedStyle) {
         boolean wrap = !inheritedStyle.isEmpty() && open.stream().allMatch(String::isEmpty);
         String[] parts = text.split("\n", -1);
         for (int index = 0; index < parts.length; index++) {
             if (index > 0) {
-                StringBuilder reopened = new StringBuilder();
-                for (String tag : open) {
+                for (String tag : open.subList(0, written)) {
                     if (!tag.isEmpty()) {
                         appendLast(lines, "</span>");
-                        reopened.append(tag);
                     }
                 }
-                lines.add(reopened.toString());
+                lines.add("");
+                written = 0;
             }
             if (parts[index].isEmpty()) {
                 continue;
             }
+            appendLast(lines, String.join("", open.subList(written, open.size())));
+            written = open.size();
             appendLast(lines, wrap ? "<span style=\"" + inheritedStyle + "\">" + parts[index] + "</span>" : parts[index]);
         }
+
+        return written;
     }
 
     private static void appendLast(List<String> lines, String text) {

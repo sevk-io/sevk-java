@@ -1,22 +1,18 @@
 package io.sevk.resources;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonNull;
+import com.google.gson.JsonObject;
 import io.sevk.SevkClient;
 import io.sevk.markup.Renderer;
-import io.sevk.types.BulkEmailItem;
-import io.sevk.types.BulkEmailRequest;
-import io.sevk.types.BulkEmailResponse;
 import io.sevk.types.Email;
+import io.sevk.types.SendBatchResponse;
+import io.sevk.types.SendEmailBatchItem;
+import io.sevk.types.SendEmailBatchRequest;
 import io.sevk.types.SendEmailRequest;
 import io.sevk.types.SendEmailResponse;
-import io.sevk.types.ScheduledEmailMutationResponse;
 import io.sevk.types.UpdateScheduledEmailRequest;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Map;
 
-/**
- * Emails resource for sending emails.
- */
 public class Emails {
     private final SevkClient client;
 
@@ -24,121 +20,60 @@ public class Emails {
         this.client = client;
     }
 
-    private static SendEmailRequest wireEmail(SendEmailRequest req) {
-        SendEmailRequest wire = new SendEmailRequest();
-        wire.from = req.from;
-        wire.to = req.to;
-        wire.subject = req.subject;
-        wire.html = req.markup != null && !req.markup.isEmpty() ? Renderer.render(req.markup) : req.html;
-        wire.text = req.text;
-        wire.replyTo = req.replyTo;
-        wire.cc = req.cc;
-        wire.bcc = req.bcc;
-        wire.attachments = req.attachments;
-        wire.tracking = req.tracking;
-        wire.headers = req.headers;
-        wire.scheduledAt = req.scheduledAt;
+    private JsonObject wireEmail(Object request, String markup) {
+        JsonObject wire = client.serializeObject(request);
+
+        if (markup != null && !markup.isEmpty()) {
+            wire.addProperty("html", Renderer.render(markup));
+        }
 
         return wire;
     }
 
-    private static BulkEmailItem wireEmail(BulkEmailItem req) {
-        BulkEmailItem wire = new BulkEmailItem();
-        wire.from = req.from;
-        wire.to = req.to;
-        wire.subject = req.subject;
-        wire.html = req.markup != null && !req.markup.isEmpty() ? Renderer.render(req.markup) : req.html;
-        wire.text = req.text;
-        wire.replyTo = req.replyTo;
-        wire.cc = req.cc;
-        wire.bcc = req.bcc;
-        wire.attachments = req.attachments;
-        wire.tracking = req.tracking;
-        wire.headers = req.headers;
-
-        return wire;
-    }
-
-    /**
-     * Retrieves a sent email and its current delivery state.
-     */
+    /** Gets an email. */
     public Email get(String id) {
-        return client.get("/emails/" + id, Email.class);
+        return client.get(SevkClient.path("emails", id), Email.class);
     }
 
-    /**
-     * moves an unattempted scheduled email to a new delivery time.
-     */
-    public ScheduledEmailMutationResponse update(String id, UpdateScheduledEmailRequest request) {
-        return client.patch("/emails/" + id, request, ScheduledEmailMutationResponse.class);
+    /** Reschedules a scheduled email. */
+    public Email update(String id, UpdateScheduledEmailRequest request) {
+        return client.put(SevkClient.path("emails", id), request, Email.class);
     }
 
-    /**
-     * cancels an unattempted scheduled email.
-     */
-    public ScheduledEmailMutationResponse cancel(String id) {
-        return client.post("/emails/" + id + "/cancel", null, ScheduledEmailMutationResponse.class);
+    /** Cancels a scheduled email. */
+    public Email cancel(String id) {
+        return client.post(SevkClient.path("emails", id, "cancel"), Email.class);
     }
 
-    /**
-     * Sends one transactional email, rendering local markup when supplied.
-     */
+    /** Sends an email. */
     public SendEmailResponse send(SendEmailRequest request) {
         return send(request, null);
     }
 
-    /**
-     * Sends one transactional email with optional retry idempotency.
-     */
+    /** Sends an email. */
     public SendEmailResponse send(SendEmailRequest request, SendOptions options) {
-        return client.post("/emails", wireEmail(request), SendEmailResponse.class, idempotencyHeaders(options));
+        return client.post("/emails", wireEmail(request, request.getMarkup()), SendEmailResponse.class, SendOptions.headers(options));
     }
 
-    /**
-     * Sends up to 100 transactional emails and returns per-item results.
-     */
-    public BulkEmailResponse sendBulk(BulkEmailRequest request) {
-        return sendBulk(request, null);
+    /** Sends up to 100 emails in one request. */
+    public SendBatchResponse sendBatch(SendEmailBatchRequest request) {
+        return sendBatch(request, null);
     }
 
-    /**
-     * Sends a transactional email batch with optional retry idempotency.
-     */
-    public BulkEmailResponse sendBulk(BulkEmailRequest request, SendOptions options) {
-        BulkEmailRequest wire = new BulkEmailRequest();
+    /** Sends up to 100 emails in one request. */
+    public SendBatchResponse sendBatch(SendEmailBatchRequest request, SendOptions options) {
+        JsonObject body = new JsonObject();
 
-        if (request.emails == null) {
-            wire.emails = null;
-        } else {
-            wire.emails = new ArrayList<>();
+        if (request.getEmails() != null) {
+            JsonArray emails = new JsonArray();
 
-            for (BulkEmailItem email : request.emails) {
-                wire.emails.add(email == null ? null : wireEmail(email));
+            for (SendEmailBatchItem email : request.getEmails()) {
+                emails.add(email == null ? JsonNull.INSTANCE : wireEmail(email, email.getMarkup()));
             }
+
+            body.add("emails", emails);
         }
 
-        return client.post("/emails/bulk", wire, BulkEmailResponse.class, idempotencyHeaders(options));
-    }
-
-    private static Map<String, String> idempotencyHeaders(SendOptions options) {
-        if (options == null || options.idempotencyKey == null) {
-            return null;
-        }
-
-        return Collections.singletonMap("Idempotency-Key", options.idempotencyKey);
-    }
-
-    /**
-     * Per-call options for send/sendBulk.
-     */
-    public static class SendOptions {
-        public String idempotencyKey;
-
-        /** Sets the key used to make a retried send safe. */
-        public SendOptions idempotencyKey(String key) {
-            this.idempotencyKey = key;
-
-            return this;
-        }
+        return client.post("/emails/batch", body, SendBatchResponse.class, SendOptions.headers(options));
     }
 }

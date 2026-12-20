@@ -1,34 +1,67 @@
 package io.sevk.types;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
-public class InboundEmail {
-    public String id;
-    public String messageId;
-    public String fromAddress;
-    public String toAddress;
-    public String domainId;
-    public List<String> ccAddresses;
-    public String subject;
-    public InboundEmailStatus status;
-    public Boolean isSpam;
-    public Boolean isVirus;
-    public Double spamScore;
-    public Long rawSize;
-    public Date receivedAt;
-    public Date createdAt;
-    public String inReplyTo;
-    public List<String> references;
-    public Object headers;
-    public String projectId;
-    public Date processedAt;
-    public Date updatedAt;
-    public String bodyText;
-    public String bodyHtml;
-    public List<InboundAttachment> attachments;
-    public String replyToEmailId;
-    public String replyToBroadcastId;
-    public InboundReplyToEmailRef replyToEmail;
-    public InboundReplyToBroadcastRef replyToBroadcast;
+public class InboundEmail extends InboundEmailBase {
+    private List<String> cc;
+    private String inReplyTo;
+    private List<String> references;
+    private Object headers;
+    private String projectId;
+    private Instant processedAt;
+    private Instant updatedAt;
+    private String text;
+    private String html;
+    private List<InboundAttachment> attachments;
+    private EmailReference replyToEmail;
+    private InboundReplyToBroadcastRef replyToBroadcast;
+
+    public List<String> getCc() {
+        return cc;
+    }
+
+    public String getInReplyTo() {
+        return inReplyTo;
+    }
+
+    public List<String> getReferences() {
+        return references;
+    }
+
+    public Object getHeaders() {
+        return headers;
+    }
+
+    public String getProjectId() {
+        return projectId;
+    }
+
+    public Instant getProcessedAt() {
+        return processedAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public String getText() {
+        return text;
+    }
+
+    public String getHtml() {
+        return html;
+    }
+
+    public List<InboundAttachment> getAttachments() {
+        return attachments;
+    }
+
+    public EmailReference getReplyToEmail() {
+        return replyToEmail;
+    }
+
+    public InboundReplyToBroadcastRef getReplyToBroadcast() {
+        return replyToBroadcast;
+    }
 }
